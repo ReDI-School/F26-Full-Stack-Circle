@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, ConditionBadge, ImageSlot } from '@/components';
 import { formatPrice } from '@/lib/price';
+import InterestButton from './InterestButton';
 
 export interface ItemDetailData {
   id: string;
@@ -76,7 +77,6 @@ const ItemDetail = ({ item }: ItemDetailProps) => {
                     onClick={() => setActivePhoto(index)}
                     className={`relative h-[84px] min-w-0 flex-1 overflow-hidden rounded-[14px] border transition-colors ${activePhoto === index ? 'border-primary' : 'border-border hover:border-primary'}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- seller photo URLs are not restricted to configured image hosts. */}
                     <ImageSlot
                       value={photo.url}
                       alt={`${item.title}, photo ${index + 1}`}
@@ -143,9 +143,7 @@ const ItemDetail = ({ item }: ItemDetailProps) => {
                 <span className="block text-caption text-muted">Sells &amp; ships from Berlin</span>
               </span>
             </Link>
-
-            {/* ITEM-DETAIL-STATE: sold notice / seller state block is owned by the next ticket. */}
-            <div data-testid="item-detail-state-slot" className="hidden" aria-hidden="true" />
+            <InterestButton item={item} />
           </div>
         </section>
       </div>
