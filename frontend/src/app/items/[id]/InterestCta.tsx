@@ -2,12 +2,12 @@ import { Button } from '@/components';
 
 interface InterestCtaProps {
   pending: boolean;
-  submitHandler: () => void;
+  onExpress: () => void;
 }
 
-const InterestCta = ({ pending, submitHandler }: InterestCtaProps) => (
+const InterestCta = ({ pending, onExpress }: InterestCtaProps) => (
   <div>
-    <Button variant="secondary" stretch disabled={pending} aria-busy={pending} onClick={submitHandler}>
+    <Button variant="secondary" stretch disabled={pending} aria-busy={pending} onClick={onExpress}>
       👋 I&apos;m interested
     </Button>
     <p className="mt-2 text-center text-[12px] text-placeholder">

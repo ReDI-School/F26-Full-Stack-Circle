@@ -35,7 +35,15 @@ const respond = async (index: number, response: Response) => {
 
 const userResponse = (overrides: { isAdmin?: boolean } = {}) =>
   Response.json({
-    user: { name: 'Alice', email: 'a@b.com', isAdmin: false, ...overrides },
+    user: {
+      id: 'alice',
+      name: 'Alice',
+      email: 'a@b.com',
+      avatarUrl: null,
+      isAdmin: false,
+      shop: null,
+      ...overrides,
+    },
   });
 
 const guestResponse = () => Response.json({ message: 'Unauthorized' }, { status: 401 });

@@ -1,17 +1,16 @@
-import Link from 'next/link';
-import { buttonStyles } from '@/components/Button/Button.styles';
+'use client';
 
-const OpenConversationCta = () => (
-  <Link
-    href="/inbox"
-    className={buttonStyles({
-      variant: 'ghost',
-      stretch: true,
-      class: 'inline-flex items-center justify-center',
-    })}
-  >
-    💬 Open conversation
-  </Link>
-);
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components';
+
+const OpenConversationCta = () => {
+  const router = useRouter();
+
+  return (
+    <Button variant="ghost" stretch onClick={() => router.push('/inbox')}>
+      💬 Open conversation
+    </Button>
+  );
+};
 
 export default OpenConversationCta;

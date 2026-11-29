@@ -23,19 +23,21 @@ function InterestButton({ item }: InterestButtonProps) {
   const toast = useToast();
   const router = useRouter();
 
-  const [interestState, setInterestState] = useState<InterestState | null>(null);
+  const [stateOverride, setStateOverride] = useState<InterestState | null>(null);
   const [threadsLoaded, setThreadsLoaded] = useState(false);
   const [submitInProgress, setSubmitInProgress] = useState(false);
 
   const userExists = user !== null;
   const userIsOwner = userExists && user.id === item.shop.owner.id;
   const needsThreadCheck = !authLoading && userExists && !item.sold && !userIsOwner;
+  // Guests, owners, and sold items skip the /threads fetch (threadsLoaded stays false),
+  // so !needsThreadCheck marks them ready as soon as auth finishes loading.
   const isReady = !authLoading && (!needsThreadCheck || threadsLoaded);
 
   const currentState = determineState({
-    sold: item.sold || interestState === 'sold',
-    isOwner: userIsOwner || interestState === 'own',
-    hasThread: interestState === 'open',
+    sold: item.sold || stateOverride === 'sold',
+    isOwner: userIsOwner || stateOverride === 'own',
+    hasThread: stateOverride === 'open',
   });
 
   useEffect(() => {
@@ -51,7 +53,10 @@ function InterestButton({ item }: InterestButtonProps) {
         if (controller.signal.aborted) return;
 
         const threadExists = response?.threads.some((t) => t.item?.id === item.id) ?? false;
-        if (threadExists) setInterestState('open');
+        if (threadExists) setStateOverride('open');
+      } catch {
+        // Network or server error: no thread is known, so the buyer can still
+        // express interest — the POST will surface any real problem.
       } finally {
         if (!controller.signal.aborted) setThreadsLoaded(true);
       }
@@ -82,16 +87,16 @@ function InterestButton({ item }: InterestButtonProps) {
       if (status === 201) {
         toast.success('The seller has been notified 👋');
       }
-      setInterestState('open');
+      setStateOverride('open');
     } catch (error) {
       const status = error instanceof ApiError ? error.status : null;
 
       switch (status) {
         case 400:
-          setInterestState('own');
+          setStateOverride('own');
           break;
         case 409:
-          setInterestState('sold');
+          setStateOverride('sold');
           toast.error('This item has just been sold 😔');
           break;
         case 401:
@@ -115,7 +120,7 @@ function InterestButton({ item }: InterestButtonProps) {
     case 'open':
       return <OpenConversationCta />;
     case 'interested':
-      return <InterestCta pending={submitInProgress} submitHandler={handleInterest} />;
+      return <InterestCta pending={submitInProgress} onExpress={handleInterest} />;
   }
 }
 

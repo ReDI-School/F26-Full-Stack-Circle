@@ -59,7 +59,14 @@ const click = async (text: string) => {
   expect(button, text).toBeDefined();
   await act(async () => button!.click());
 };
-const user = { id: 'alice', name: 'Alice', email: 'alice@example.com', isAdmin: false };
+const user = {
+  id: 'alice',
+  name: 'Alice',
+  email: 'alice@example.com',
+  avatarUrl: null,
+  isAdmin: false,
+  shop: null,
+};
 
 beforeEach(() => {
   pending = [];

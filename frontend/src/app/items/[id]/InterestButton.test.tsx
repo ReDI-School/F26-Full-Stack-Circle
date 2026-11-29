@@ -199,7 +199,7 @@ describe('InterestButton', () => {
     expect(shopLink).not.toBeNull();
   });
 
-  it('renders state 4 (open conversation) exclusively with /inbox link when thread exists on load', async () => {
+  it('renders state 4 (open conversation) exclusively and navigates to /inbox when thread exists on load', async () => {
     mockApiGet.mockResolvedValue(matchingThreads('item-1'));
 
     await renderComponent();
@@ -209,10 +209,12 @@ describe('InterestButton', () => {
       signal: expect.any(AbortSignal),
     });
     expectOnlyState('open');
-    const inboxLink = container.querySelector('a[href="/inbox"]');
-    expect(inboxLink).not.toBeNull();
-    expect(inboxLink?.textContent).toContain('💬 Open conversation');
-    expect(inboxLink?.querySelector('button')).toBeNull();
+    const button = container.querySelector('button');
+    expect(button).not.toBeNull();
+    expect(button?.textContent).toContain('💬 Open conversation');
+
+    await clickButton();
+    expect(mockPush).toHaveBeenCalledWith('/inbox');
   });
 
   it('renders state 3 (can express interest) exclusively for logged-in buyer with no thread', async () => {
@@ -259,7 +261,7 @@ describe('InterestButton', () => {
     expect(mockApiPostWithStatus).toHaveBeenCalledWith('/items/item-99/interest');
     expect(mockToast.success).toHaveBeenCalledWith('The seller has been notified 👋');
     expectOnlyState('open');
-    expect(container.querySelector('a[href="/inbox"]')).not.toBeNull();
+    expect(container.querySelector('button')?.textContent).toContain('💬 Open conversation');
   });
 
   it('transitions to state 4 without toast when POST returns 200 (thread already existed)', async () => {
@@ -355,5 +357,29 @@ describe('InterestButton', () => {
     expect(mockPush).toHaveBeenCalledWith(
       '/login?next=%2Fitems%2Fitem-7&notice=Log%20in%20to%20contact%20the%20seller'
     );
+  });
+
+  it('shows generic error toast and re-enables button on unexpected error', async () => {
+    mockApiPostWithStatus.mockRejectedValue(new ApiError(500, 'Internal server error'));
+
+    await renderComponent();
+    await flushPromises();
+
+    await clickButton();
+    await flushPromises();
+
+    expect(mockToast.error).toHaveBeenCalledWith('Something went wrong. Please try again.');
+    expectOnlyState('interested');
+    const button = container.querySelector('button');
+    expect(button?.disabled).toBe(false);
+  });
+
+  it('falls back to state 3 when /api/threads request fails', async () => {
+    mockApiGet.mockRejectedValue(new Error('Network error'));
+
+    await renderComponent();
+    await flushPromises();
+
+    expectOnlyState('interested');
   });
 });
