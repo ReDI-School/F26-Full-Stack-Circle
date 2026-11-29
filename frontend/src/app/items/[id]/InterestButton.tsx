@@ -23,24 +23,23 @@ function InterestButton({ item }: InterestButtonProps) {
   const toast = useToast();
   const router = useRouter();
 
-  const [overrideState, setOverrideState] = useState<InterestState | null>(null);
-  const [checkedKey, setCheckedKey] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [interestState, setInterestState] = useState<InterestState | null>(null);
+  const [threadsLoaded, setThreadsLoaded] = useState(false);
+  const [submitInProgress, setSubmitInProgress] = useState(false);
 
-  const isKnownOwner = user !== null && user.id === item.shop.owner.id;
-  const needsThreadCheck = !authLoading && user !== null && !item.sold && !isKnownOwner;
-  const threadCheckKey = user ? `${user.id}:${item.id}` : null;
-  const isThreadCheckDone = !needsThreadCheck || checkedKey === threadCheckKey;
-  const isReady = !authLoading && isThreadCheckDone;
+  const userExists = user !== null;
+  const userIsOwner = userExists && user.id === item.shop.owner.id;
+  const needsThreadCheck = !authLoading && userExists && !item.sold && !userIsOwner;
+  const isReady = !authLoading && (!needsThreadCheck || threadsLoaded);
 
   const currentState = determineState({
-    sold: item.sold || overrideState === 'sold',
-    isOwner: isKnownOwner || overrideState === 'own',
-    hasThread: overrideState === 'open',
+    sold: item.sold || interestState === 'sold',
+    isOwner: userIsOwner || interestState === 'own',
+    hasThread: interestState === 'open',
   });
 
   useEffect(() => {
-    if (!needsThreadCheck || !threadCheckKey) return;
+    if (!needsThreadCheck) return;
 
     const controller = new AbortController();
 
@@ -52,18 +51,16 @@ function InterestButton({ item }: InterestButtonProps) {
         if (controller.signal.aborted) return;
 
         const threadExists = response?.threads.some((t) => t.item?.id === item.id) ?? false;
-        if (threadExists) setOverrideState('open');
-      } catch {
-        // Ignore fetch/abort errors; buyer can still tap interest (backend returns 200 if thread exists).
+        if (threadExists) setInterestState('open');
       } finally {
-        if (!controller.signal.aborted) setCheckedKey(threadCheckKey);
+        if (!controller.signal.aborted) setThreadsLoaded(true);
       }
     };
 
-    void checkExistingThread();
+    checkExistingThread();
 
     return () => controller.abort();
-  }, [needsThreadCheck, threadCheckKey, item.id]);
+  }, [needsThreadCheck, item.id]);
 
   const redirectToLogin = () => {
     const nextUrl = encodeURIComponent(`/items/${item.id}`);
@@ -77,24 +74,24 @@ function InterestButton({ item }: InterestButtonProps) {
       return;
     }
 
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+    if (submitInProgress) return;
+    setSubmitInProgress(true);
 
     try {
       const { status } = await api.postWithStatus(`/items/${item.id}/interest`);
       if (status === 201) {
         toast.success('The seller has been notified 👋');
       }
-      setOverrideState('open');
+      setInterestState('open');
     } catch (error) {
       const status = error instanceof ApiError ? error.status : null;
 
       switch (status) {
         case 400:
-          setOverrideState('own');
+          setInterestState('own');
           break;
         case 409:
-          setOverrideState('sold');
+          setInterestState('sold');
           toast.error('This item has just been sold 😔');
           break;
         case 401:
@@ -104,7 +101,7 @@ function InterestButton({ item }: InterestButtonProps) {
           toast.error('Something went wrong. Please try again.');
       }
     } finally {
-      setIsSubmitting(false);
+      setSubmitInProgress(false);
     }
   };
 
@@ -118,7 +115,7 @@ function InterestButton({ item }: InterestButtonProps) {
     case 'open':
       return <OpenConversationCta />;
     case 'interested':
-      return <InterestCta pending={isSubmitting} onExpress={handleInterest} />;
+      return <InterestCta pending={submitInProgress} submitHandler={handleInterest} />;
   }
 }
 
