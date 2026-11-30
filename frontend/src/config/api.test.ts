@@ -213,4 +213,58 @@ describe('api', () => {
       await expect(api.get('/items')).rejects.toBe(failure);
     }
   });
+
+  it('postWithStatus returns the status and body for 201 and 200 alike', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ thread: { id: 'thread-1' } }, { status: 201 }))
+        .mockResolvedValueOnce(Response.json({ thread: { id: 'thread-2' } }, { status: 200 }))
+    );
+
+    await expect(api.postWithStatus('/items/item-1/interest')).resolves.toEqual({
+      status: 201,
+      data: { thread: { id: 'thread-1' } },
+    });
+    await expect(api.postWithStatus('/items/item-1/interest')).resolves.toEqual({
+      status: 200,
+      data: { thread: { id: 'thread-2' } },
+    });
+  });
+
+  it('postWithStatus returns null data for a 204 without parsing the body', async () => {
+    const response = new Response(null, { status: 204 });
+    const json = vi.spyOn(response, 'json');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+    expect(await api.postWithStatus('/items/item-1/interest')).toEqual({
+      status: 204,
+      data: null,
+    });
+    expect(json).not.toHaveBeenCalled();
+  });
+
+  it('postWithStatus sends the request body and rejects errors like api.post', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.postWithStatus('/items/item-1/interest', { message: 'hello' });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/items/item-1/interest', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      signal: undefined,
+      body: '{"message":"hello"}',
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ error: 'This is your own item.' }, { status: 400 }))
+    );
+    await expect(api.postWithStatus('/items/item-1/interest')).rejects.toMatchObject({
+      status: 400,
+      message: 'This is your own item.',
+    });
+  });
 });
