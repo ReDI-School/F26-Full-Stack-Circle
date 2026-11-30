@@ -110,7 +110,9 @@ function InterestButton({ item }: InterestButtonProps) {
     }
   };
 
-  if (!isReady) return null;
+  if (!isReady) {
+    return <div aria-hidden="true" className="h-12 animate-pulse rounded-[14px] bg-bg" />;
+  }
 
   switch (currentState) {
     case 'sold':
