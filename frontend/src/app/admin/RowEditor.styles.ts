@@ -21,7 +21,7 @@ export const productsContainerStyles = tv({
 });
 
 export const productChipStyles = tv({
-  base: 'flex max-w-full items-center gap-2 rounded-full border border-border bg-bg py-1 pl-1.5 pr-2',
+  base: 'flex max-w-full items-center gap-2 rounded-pill border border-border bg-bg py-1 pl-1.5 pr-2',
 });
 
 export const productImageStyles = tv({
@@ -32,7 +32,7 @@ export const productImageStyles = tv({
       dropdown: 'size-[34px] rounded-lg',
     },
     variant: {
-      blue: 'bg-blue-100',
+      blue: 'bg-primary-100',
     },
   },
   defaultVariants: {
@@ -57,11 +57,11 @@ export const productPlaceholderStyles = tv({
 });
 
 export const productTitleStyles = tv({
-  base: 'max-w-[180px] truncate text-[13px] font-bold text-ink',
+  base: 'max-w-[180px] truncate text-caption font-bold text-ink',
 });
 
 export const productPriceStyles = tv({
-  base: 'shrink-0 text-[14px] font-black text-secondary',
+  base: 'shrink-0 text-body font-black text-secondary',
 });
 
 export const removeProductButtonStyles = tv({
@@ -108,7 +108,7 @@ export const searchMessageStyles = tv({
 });
 
 export const searchResultStyles = tv({
-  base: 'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50',
+  base: 'flex w-full items-center gap-3 rounded-input px-2 py-2 text-left transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50',
 });
 
 export const searchResultDetailsStyles = tv({
@@ -116,7 +116,7 @@ export const searchResultDetailsStyles = tv({
 });
 
 export const searchResultTitleStyles = tv({
-  base: 'block truncate text-[13px] font-bold text-ink',
+  base: 'block truncate text-caption font-bold text-ink',
 });
 
 export const searchResultCategoryStyles = tv({
@@ -140,7 +140,7 @@ export const productSearchDropdownStyles = tv({
 });
 
 export const productSearchResultStyles = tv({
-  base: 'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50',
+  base: 'flex w-full items-center gap-3 rounded-input px-2 py-2 text-left transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50',
 });
 
 export const productSearchDetailsStyles = tv({
@@ -148,7 +148,7 @@ export const productSearchDetailsStyles = tv({
 });
 
 export const productSearchTitleStyles = tv({
-  base: 'block truncate text-[13px] font-bold text-ink',
+  base: 'block truncate text-caption font-bold text-ink',
 });
 
 export const productSearchCategoryStyles = tv({
@@ -156,7 +156,7 @@ export const productSearchCategoryStyles = tv({
 });
 
 export const productSearchPriceStyles = tv({
-  base: 'shrink-0 text-[13px] font-black text-secondary',
+  base: 'shrink-0 text-caption font-black text-secondary',
 });
 
 export const productSearchAddStyles = tv({

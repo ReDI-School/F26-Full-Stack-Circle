@@ -243,6 +243,7 @@ const RowEditor = ({ row }: RowEditorProps) => {
                 onFocus={() => setDropdownOpen(true)}
                 onChange={(event) => {
                   setQuery(event.target.value);
+                  setResults([]);
                   setDropdownOpen(true);
                 }}
               />
