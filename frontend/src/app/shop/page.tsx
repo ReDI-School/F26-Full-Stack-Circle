@@ -1,11 +1,145 @@
 'use client';
-import { RequireAuth } from '@/components';
-const Shop = () => {
-  return (
-    <RequireAuth notice="Please log in to view your shop information.">
-      <h1>Shop</h1>
-    </RequireAuth>
-  );
-};
 
-export default Shop;
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { api, ApiError } from '@/config/api';
+import useAuth from '@/hooks/useAuth';
+import { Avatar, Button } from '@/components';
+
+import ShopItems from './ShopItems';
+
+interface ShopItem {
+  id: string;
+  title: string;
+  priceCents: number;
+  oldPriceCents: number | null;
+  condition: 'NEW' | 'LIKE_NEW' | 'GOOD' | 'USED';
+  sold: boolean;
+  category: {
+    slug: string;
+    name: string;
+  };
+  photos: {
+    url: string;
+  }[];
+}
+
+interface ShopData {
+  id: string;
+  name: string;
+  subline: string | null;
+  owner: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  };
+  items: ShopItem[];
+}
+
+interface ShopResponse {
+  shop: ShopData;
+}
+
+export default function MyShopPage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+
+  const [shop, setShop] = useState<ShopData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const shopId = user?.shop?.id;
+
+  useEffect(() => {
+    if (authLoading || !shopId) return;
+
+    const controller = new AbortController();
+
+    const fetchShop = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const response = await api.get<ShopResponse>(`/shops/${shopId}`, {
+          signal: controller.signal,
+        });
+
+        if (response) {
+          setShop(response.shop);
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+
+        console.error('Unable to load shop:', err);
+
+        setError(err instanceof ApiError ? err.message : 'Unable to load your shop.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchShop();
+
+    return () => {
+      controller.abort();
+    };
+  }, [shopId, authLoading]);
+
+  // Authentication or shop data is still loading.
+  if (authLoading || (shopId && loading)) {
+    return <div className="py-16 text-center text-muted">Loading your shop...</div>;
+  }
+
+  // The user does not have a shop.
+  if (!shopId) {
+    return (
+      <div className="py-16 text-center">
+        <p className="font-semibold text-ink">You don&apos;t have a shop yet.</p>
+      </div>
+    );
+  }
+
+  // The shop could not be loaded.
+  if (error || !shop) {
+    return (
+      <div className="py-16 text-center">
+        <p className="font-semibold text-ink">{error ?? 'Unable to load your shop.'}</p>
+
+        <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {/* Full-width shop banner */}
+      <section className="relative left-1/2 w-screen -translate-x-1/2 bg-primary py-8 text-white">
+        <div className="mx-auto flex w-full max-w-[1076px] flex-col items-center gap-5 px-8 min-[800px]:flex-row">
+          <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
+
+          <div className="min-w-0 flex-1 text-center min-[800px]:text-left">
+            <h1 className="font-display text-[28px] font-black leading-tight">{shop.name}</h1>
+
+            {shop.subline && <p className="mt-1 text-sm text-[#eaf6fa]">{shop.subline}</p>}
+
+            <p className="mt-2 font-bold">{shop.items.length} items listed</p>
+          </div>
+
+          <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
+            Edit account
+          </Button>
+        </div>
+      </section>
+
+      {/* Shop products */}
+      <div className="mx-auto w-full max-w-[1076px] px-8 py-8">
+        <ShopItems items={shop.items} seller={shop.owner.name} />
+      </div>
+    </div>
+  );
+}
