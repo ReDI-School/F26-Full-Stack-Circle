@@ -86,12 +86,12 @@ const readError = async (response: Response): Promise<ApiError> => {
   return new ApiError(response.status, message, fields);
 };
 
-const request = async <T>(
+const fetchApi = async (
   method: string,
   path: string,
   body: unknown,
   options?: RequestOptions
-): Promise<T | null> => {
+): Promise<Response> => {
   const response = await fetch(apiUrl(path), {
     method,
     credentials: 'include',
@@ -101,8 +101,29 @@ const request = async <T>(
   });
 
   if (!response.ok) throw await readError(response);
+  return response;
+};
+
+const request = async <T>(
+  method: string,
+  path: string,
+  body: unknown,
+  options?: RequestOptions
+): Promise<T | null> => {
+  const response = await fetchApi(method, path, body, options);
   if (response.status === 204) return null;
   return response.json() as Promise<T>;
+};
+
+const requestWithStatus = async <T>(
+  method: string,
+  path: string,
+  body: unknown,
+  options?: RequestOptions
+): Promise<{ status: number; data: T | null }> => {
+  const response = await fetchApi(method, path, body, options);
+  const data = response.status === 204 ? null : ((await response.json()) as T);
+  return { status: response.status, data };
 };
 
 /** Browser API client. Paths are relative to /api; 204 responses return null. */
@@ -111,6 +132,8 @@ export const api = {
     request<T>('GET', path, undefined, options),
   post: <T = unknown>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>('POST', path, body, options),
+  postWithStatus: <T = unknown>(path: string, body?: unknown, options?: RequestOptions) =>
+    requestWithStatus<T>('POST', path, body, options),
   patch: <T = unknown>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>('PATCH', path, body, options),
   put: <T = unknown>(path: string, body?: unknown, options?: RequestOptions) =>

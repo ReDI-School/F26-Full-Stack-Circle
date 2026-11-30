@@ -53,6 +53,15 @@ let container: HTMLDivElement;
 let root: Root | null;
 let pending: Pending[];
 
+const mockUser = {
+  id: 'alice',
+  name: 'Alice',
+  email: 'a@b.com',
+  avatarUrl: null,
+  isAdmin: false,
+  shop: null,
+};
+
 const respond = async (index: number, response: Response) => {
   await act(async () => pending[index].resolve(response));
 };
@@ -134,7 +143,7 @@ it('renders the notice and both navigation links', async () => {
 it('redirects to / when no ?next is present', async () => {
   await setup();
   await submitLogin();
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
 
   expect(mocks.push).toHaveBeenCalledWith('/');
   expect(container.querySelector('[data-testid="auth-user"]')?.textContent).toBe('a@b.com');
@@ -143,7 +152,7 @@ it('redirects to / when no ?next is present', async () => {
 it('redirects to ?next path after successful login', async () => {
   await setup({ next: '/inbox' });
   await submitLogin();
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
 
   expect(mocks.push).toHaveBeenCalledWith('/inbox');
 });
@@ -151,7 +160,7 @@ it('redirects to ?next path after successful login', async () => {
 it('sanitises a protocol-relative ?next to /', async () => {
   await setup({ next: '//evil.com' });
   await submitLogin();
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
 
   expect(mocks.push).toHaveBeenCalledWith('/');
 });
@@ -159,7 +168,7 @@ it('sanitises a protocol-relative ?next to /', async () => {
 it('sanitises a backslash bypass in ?next to /', async () => {
   await setup({ next: '/\\evil.com' });
   await submitLogin();
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
 
   expect(mocks.push).toHaveBeenCalledWith('/');
 });
@@ -167,7 +176,7 @@ it('sanitises a backslash bypass in ?next to /', async () => {
 it('sanitises an absolute URL in ?next to /', async () => {
   await setup({ next: 'https://example.com' });
   await submitLogin();
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
 
   expect(mocks.push).toHaveBeenCalledWith('/');
 });
@@ -184,7 +193,7 @@ it('shows the generic credentials error and allows retry', async () => {
   expect(mocks.push).not.toHaveBeenCalled();
 
   await submitLogin();
-  await respond(2, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(2, Response.json({ user: mockUser }));
   expect(mocks.push).toHaveBeenCalledWith('/');
 });
 
