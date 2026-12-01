@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '../components/Button';
 import { CategoryTile } from '../components/CategoryTile';
 import { EmptyState } from '../components/EmptyState';
@@ -23,6 +24,9 @@ interface HomeCategoriesProps {
 const tints = ['primary', 'secondary', 'tertiary'] as const;
 
 const HomeCategories = ({ initialCategories = [], initialError = false }: HomeCategoriesProps) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedCategory = searchParams.get('category');
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [error, setError] = useState<boolean>(initialError);
   const [loading, setLoading] = useState<boolean>(false);
@@ -30,6 +34,16 @@ const HomeCategories = ({ initialCategories = [], initialError = false }: HomeCa
   const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  const changeCategory = (categoryId: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (selectedCategory === categoryId) {
+      params.delete('category');
+    } else {
+      params.set('category', categoryId);
+    }
+    router.push(`/?${params.toString()}`);
+  };
 
   const retry = async () => {
     controllerRef.current?.abort();
@@ -96,9 +110,8 @@ const HomeCategories = ({ initialCategories = [], initialError = false }: HomeCa
                   name={category.name.toLowerCase()}
                   emoji={category.emoji}
                   tint={tints[category.tint] ?? 'primary'}
-                  onClick={() =>
-                    toast.success(`${category.name}: ${category.itemCount} items available.`)
-                  }
+                  selected={selectedCategory === category.id}
+                  onClick={() => changeCategory(category.id)}
                 />
               </li>
             ))}

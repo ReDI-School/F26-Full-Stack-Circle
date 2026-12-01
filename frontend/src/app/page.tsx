@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Button } from '@/components/Button';
 import { Banner } from '@/components/Banner';
 import { buttonStyles } from '@/components/Button/Button.styles';
 import { fetchServerApiSafe } from '@/lib/serverApi';
@@ -36,11 +37,10 @@ const Home = async () => {
         title="that drawer full of stuff you never use?"
         description="list it in under a minute. your shop is created the moment you register."
         action={
-          <Link
-            href="/items/new"
-            className={`${buttonStyles({ variant: 'primary' })} inline-flex items-center justify-center`}
-          >
-            Sell something
+          <Link href="/items/new">
+            <Button className={`${buttonStyles({ variant: 'primary' })} inline-flex items-center justify-center`}>
+              Sell something
+            </Button>
           </Link>
         }
       />
