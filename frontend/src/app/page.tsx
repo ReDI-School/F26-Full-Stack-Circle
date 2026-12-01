@@ -38,7 +38,9 @@ const Home = async () => {
         description="list it in under a minute. your shop is created the moment you register."
         action={
           <Link href="/items/new">
-            <Button className={`${buttonStyles({ variant: 'primary' })} inline-flex items-center justify-center`}>
+            <Button
+              className={`${buttonStyles({ variant: 'primary' })} inline-flex items-center justify-center`}
+            >
               Sell something
             </Button>
           </Link>
