@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { CategoryTile } from '../components/CategoryTile';
 import { EmptyState } from '../components/EmptyState';
-import { useApi, useToast } from '../hooks';
+import { api } from '../config/api';
+import { useToast } from '../hooks';
 
-type Category = {
+export type Category = {
   id: string;
   name: string;
   emoji: string;
@@ -14,34 +15,51 @@ type Category = {
   itemCount: number;
 };
 
+interface HomeCategoriesProps {
+  initialCategories?: Category[];
+  initialError?: boolean;
+}
+
 const tints = ['primary', 'secondary', 'tertiary'] as const;
 
-/** Small real-API example for #47; the full browse experience belongs to #48/#50. */
-const HomeCategories = () => {
-  const { data, error, loading, refetch } = useApi<{ categories: Category[] }>('/categories');
+const HomeCategories = ({ initialCategories = [], initialError = false }: HomeCategoriesProps) => {
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [error, setError] = useState<boolean>(initialError);
+  const [loading, setLoading] = useState<boolean>(false);
   const toast = useToast();
-  const notifyOnCompletion = useRef(false);
+  const controllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (loading || !notifyOnCompletion.current) return;
-    notifyOnCompletion.current = false;
-    if (error) toast.error('Unable to refresh categories. Please try again.');
-    else toast.success('Categories updated.');
-  }, [data, error, loading, toast]);
+  useEffect(() => () => controllerRef.current?.abort(), []);
 
-  const refresh = () => {
-    notifyOnCompletion.current = true;
-    refetch();
+  const retry = async () => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
+    setLoading(true);
+    setError(false);
+
+    try {
+      const response = await api.get<{ categories: Category[] }>('/categories', {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+
+      setCategories(response?.categories ?? []);
+      setLoading(false);
+      toast.success('Categories updated.');
+    } catch {
+      if (controller.signal.aborted) return;
+
+      setCategories([]);
+      setError(true);
+      setLoading(false);
+      toast.error('Unable to refresh categories. Please try again.');
+    }
   };
 
   return (
-    <section aria-labelledby="categories-heading" className="mt-8">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <h2 id="categories-heading">Explore categories</h2>
-        <Button variant="ghost" size="sm" disabled={loading} onClick={refresh}>
-          {loading ? 'Loading categories…' : error ? 'Try again' : 'Refresh categories'}
-        </Button>
-      </div>
+    <section aria-label="Categories" className="mt-8">
       <div aria-busy={loading}>
         {loading ? (
           <div role="status" aria-label="Loading categories">
@@ -50,16 +68,21 @@ const HomeCategories = () => {
               {Array.from({ length: 5 }, (_, index) => (
                 <div
                   key={index}
-                  className="h-16 w-40 rounded-pill bg-border motion-safe:animate-pulse"
+                  className="h-14 w-40 rounded-pill bg-border motion-safe:animate-pulse"
                 />
               ))}
             </div>
           </div>
         ) : error ? (
-          <p role="alert" className="text-danger-text">
-            We couldn&apos;t load categories. Please try again.
-          </p>
-        ) : !data?.categories.length ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <p role="alert" className="text-danger-text">
+              We couldn&apos;t load categories. Please try again.
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => void retry()}>
+              Try again
+            </Button>
+          </div>
+        ) : !categories.length ? (
           <EmptyState
             emoji="📦"
             title="No categories are available yet."
@@ -67,17 +90,16 @@ const HomeCategories = () => {
           />
         ) : (
           <ul className="flex flex-wrap gap-3" aria-label="Categories">
-            {data.categories.map((category) => (
-              <li key={category.id} className="flex flex-col items-center gap-2">
+            {categories.map((category) => (
+              <li key={category.id}>
                 <CategoryTile
-                  name={category.name}
+                  name={category.name.toLowerCase()}
                   emoji={category.emoji}
                   tint={tints[category.tint] ?? 'primary'}
                   onClick={() =>
                     toast.success(`${category.name}: ${category.itemCount} items available.`)
                   }
                 />
-                <span className="text-caption text-muted">{category.itemCount} items</span>
               </li>
             ))}
           </ul>

@@ -86,13 +86,13 @@ const readError = async (response: Response): Promise<ApiError> => {
   return new ApiError(response.status, message, fields);
 };
 
-const fetchApi = async (
+const fetchApi = (
   method: string,
   path: string,
   body: unknown,
   options?: RequestOptions
-): Promise<Response> => {
-  const response = await fetch(apiUrl(path), {
+): Promise<Response> =>
+  fetch(apiUrl(path), {
     method,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -100,8 +100,10 @@ const fetchApi = async (
     signal: options?.signal,
   });
 
+export const parseApiResponse = async <T>(response: Response): Promise<T | null> => {
   if (!response.ok) throw await readError(response);
-  return response;
+  if (response.status === 204) return null;
+  return response.json() as Promise<T>;
 };
 
 const request = async <T>(
@@ -109,11 +111,7 @@ const request = async <T>(
   path: string,
   body: unknown,
   options?: RequestOptions
-): Promise<T | null> => {
-  const response = await fetchApi(method, path, body, options);
-  if (response.status === 204) return null;
-  return response.json() as Promise<T>;
-};
+): Promise<T | null> => parseApiResponse<T>(await fetchApi(method, path, body, options));
 
 const requestWithStatus = async <T>(
   method: string,
@@ -122,7 +120,7 @@ const requestWithStatus = async <T>(
   options?: RequestOptions
 ): Promise<{ status: number; data: T | null }> => {
   const response = await fetchApi(method, path, body, options);
-  const data = response.status === 204 ? null : ((await response.json()) as T);
+  const data = await parseApiResponse<T>(response);
   return { status: response.status, data };
 };
 

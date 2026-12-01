@@ -1,12 +1,13 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ShopCard } from '@/components/ShopCard';
-import { useApi } from '@/hooks';
+import { api } from '@/config/api';
 
-type Shop = {
+export type Shop = {
   id: string;
   name: string;
   owner: {
@@ -17,9 +18,44 @@ type Shop = {
   itemCount: number;
 };
 
-const LovedShops = () => {
-  const { data, error, loading, refetch } = useApi<{ shops: Shop[] }>('/shops?take=4');
+interface LovedShopsProps {
+  initialShops?: Shop[];
+  initialError?: boolean;
+}
+
+const LovedShops = ({ initialShops = [], initialError = false }: LovedShopsProps) => {
+  const [shops, setShops] = useState<Shop[]>(initialShops);
+  const [error, setError] = useState<boolean>(initialError);
+  const [loading, setLoading] = useState<boolean>(false);
+  const controllerRef = useRef<AbortController | null>(null);
   const router = useRouter();
+
+  useEffect(() => () => controllerRef.current?.abort(), []);
+
+  const retry = async () => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
+    setLoading(true);
+    setError(false);
+
+    try {
+      const response = await api.get<{ shops: Shop[] }>('/shops?take=4', {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+
+      setShops(response?.shops ?? []);
+      setLoading(false);
+    } catch {
+      if (controller.signal.aborted) return;
+
+      setShops([]);
+      setError(true);
+      setLoading(false);
+    }
+  };
 
   return (
     <section aria-labelledby="shops-heading" className="mt-9 mb-12">
@@ -51,11 +87,11 @@ const LovedShops = () => {
             <p role="alert" className="text-danger-text">
               We couldn&apos;t load shops. Please try again.
             </p>
-            <Button variant="ghost" size="sm" onClick={refetch}>
+            <Button variant="ghost" size="sm" onClick={() => void retry()}>
               Try again
             </Button>
           </div>
-        ) : !data?.shops.length ? (
+        ) : !shops.length ? (
           <EmptyState
             emoji="🏪"
             title="No shops are open yet."
@@ -63,7 +99,7 @@ const LovedShops = () => {
           />
         ) : (
           <div className="grid grid-cols-2 gap-4 min-[800px]:grid-cols-4">
-            {data.shops.map((shop) => (
+            {shops.map((shop) => (
               <ShopCard
                 key={shop.id}
                 name={shop.name}

@@ -1,7 +1,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import LovedShops from './LovedShops';
+import LovedShops, { type Shop } from './LovedShops';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
 let root: Root;
 let container: HTMLDivElement;
 let responses: ((response: Response) => void)[];
-const shops = [
+const shops: Shop[] = [
   {
     id: 'shop-1',
     name: "Lena's shop",
@@ -38,7 +38,7 @@ const click = async (label: string) => {
   await act(async () => button?.click());
 };
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   push.mockReset();
   responses = [];
@@ -49,7 +49,6 @@ beforeEach(async () => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root.render(<LovedShops />));
 });
 
 afterEach(async () => {
@@ -58,10 +57,10 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it('shows a skeleton, loads shops, and navigates to /shops/[id] on click', async () => {
-  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-  await reply(0, Response.json({ shops }));
+it('renders server-provided shops without fetching and navigates to /shops/[id] on click', async () => {
+  await act(async () => root.render(<LovedShops initialShops={shops} />));
 
+  expect(fetch).not.toHaveBeenCalled();
   expect(container.textContent).toContain("Lena's shop");
   expect(container.textContent).toContain('4 items');
   expect(container.textContent).toContain("Omar's shop");
@@ -71,18 +70,23 @@ it('shows a skeleton, loads shops, and navigates to /shops/[id] on click', async
   expect(push).toHaveBeenLastCalledWith('/shops/shop-1');
 });
 
-it('shows an inline error with retry when loading shops fails', async () => {
-  await reply(0, Response.json({ error: 'Database unavailable' }, { status: 500 }));
+it('renders inline error for initialError and retries via client fetch', async () => {
+  await act(async () => root.render(<LovedShops initialError />));
+
+  expect(fetch).not.toHaveBeenCalled();
   expect(container.querySelector('[role="alert"]')?.textContent).toContain('Please try again');
 
   await click('Try again');
-  await reply(1, Response.json({ shops }));
+  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  await reply(0, Response.json({ shops }));
+
   expect(container.querySelector('[role="alert"]')).toBeNull();
   expect(container.textContent).toContain("Lena's shop");
 });
 
-it('shows an empty message when there are no shops', async () => {
-  await reply(0, Response.json({ shops: [] }));
+it('shows an empty message when initialShops is empty', async () => {
+  await act(async () => root.render(<LovedShops initialShops={[]} />));
+
   expect(container.textContent).toContain('No shops are open yet.');
   expect(container.querySelector('[role="alert"]')).toBeNull();
 });

@@ -20,7 +20,7 @@ const click = async (label: string) => {
 };
 const notification = () => document.body.querySelector(':scope > [role="status"]');
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   responses = [];
   vi.stubGlobal(
@@ -30,13 +30,6 @@ beforeEach(async () => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <ToastProvider>
-        <HomeCategories />
-      </ToastProvider>
-    )
-  );
 });
 
 afterEach(async () => {
@@ -45,32 +38,51 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it('shows a skeleton, loads real-shaped categories, then notifies after an explicit refresh', async () => {
-  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-  await reply(0, Response.json({ categories }));
-  expect(container.textContent).toContain('Books');
-  expect(container.textContent).toContain('3 items');
+it('renders server-provided categories without fetching or showing a refresh button', async () => {
+  await act(async () =>
+    root.render(
+      <ToastProvider>
+        <HomeCategories initialCategories={categories} />
+      </ToastProvider>
+    )
+  );
+  expect(fetch).not.toHaveBeenCalled();
+  expect(container.textContent).toContain('books');
+  expect(container.textContent).not.toContain('Refresh categories');
+  expect(container.textContent).not.toContain('3 items');
   expect(notification()).toBeNull();
-  await click('Refresh categories');
-  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-  await reply(1, Response.json({ categories }));
-  expect(notification()?.textContent).toContain('Categories updated.');
 });
 
 it('keeps a retryable inline error and shows an error toast after a failed retry', async () => {
-  await reply(0, Response.json({ error: 'Database unavailable' }, { status: 500 }));
+  await act(async () =>
+    root.render(
+      <ToastProvider>
+        <HomeCategories initialError />
+      </ToastProvider>
+    )
+  );
+  expect(fetch).not.toHaveBeenCalled();
   expect(container.querySelector('[role="alert"]')?.textContent).toContain('Please try again');
+
   await click('Try again');
-  await reply(1, Response.json({ error: 'Database unavailable' }, { status: 500 }));
+  await reply(0, Response.json({ error: 'Database unavailable' }, { status: 500 }));
   expect(notification()?.getAttribute('aria-live')).toBe('assertive');
+
   await click('Try again');
-  await reply(2, Response.json({ categories }));
+  await reply(1, Response.json({ categories }));
   expect(container.querySelector('[role="alert"]')).toBeNull();
+  expect(container.textContent).toContain('books');
   expect(notification()?.textContent).toContain('Categories updated.');
 });
 
-it('shows an empty message for a successful empty result', async () => {
-  await reply(0, Response.json({ categories: [] }));
+it('shows an empty message when initialCategories is empty', async () => {
+  await act(async () =>
+    root.render(
+      <ToastProvider>
+        <HomeCategories initialCategories={[]} />
+      </ToastProvider>
+    )
+  );
   expect(container.textContent).toContain('No categories are available yet.');
   expect(container.querySelector('[role="alert"]')).toBeNull();
 });
