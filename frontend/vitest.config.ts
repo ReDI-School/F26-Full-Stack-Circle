@@ -11,6 +11,13 @@ const resolve = {
   },
 };
 
+const browserResolve = {
+  alias: {
+    '@': path.resolve(__dirname, './src'),
+    'next/navigation': path.resolve(__dirname, './src/test/mocks/next-navigation.ts'),
+  },
+};
+
 export default defineConfig({
   resolve,
   test: {
@@ -24,7 +31,7 @@ export default defineConfig({
         },
       },
       {
-        resolve,
+        resolve: browserResolve,
         test: {
           name: 'hooks',
           include: [
