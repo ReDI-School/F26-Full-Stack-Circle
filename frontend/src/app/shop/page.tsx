@@ -1,29 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { ShopItem } from '@/app/types/shop.types.';
 
 import { api, ApiError } from '@/config/api';
 import useAuth from '@/hooks/useAuth';
-import { Avatar, Button } from '@/components';
+import { Avatar, Button, EmptyState } from '@/components';
 
 import ShopItems from './ShopItems';
-
-interface ShopItem {
-  id: string;
-  title: string;
-  priceCents: number;
-  oldPriceCents: number | null;
-  condition: 'NEW' | 'LIKE_NEW' | 'GOOD' | 'USED';
-  sold: boolean;
-  category: {
-    slug: string;
-    name: string;
-  };
-  photos: {
-    url: string;
-  }[];
-}
 
 interface ShopData {
   id: string;
@@ -49,44 +34,60 @@ export default function MyShopPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
   const shopId = user?.shop?.id;
+
+  // Fetch shop data. Abort any previous request before starting another.
+  const fetchShop = useCallback(async () => {
+    if (!shopId) return;
+
+    abortControllerRef.current?.abort();
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await api.get<ShopResponse>(`/shops/${shopId}`, {
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) return;
+
+      if (response) {
+        setShop(response.shop);
+      } else {
+        setShop(null);
+        setError('Unable to load your shop.');
+      }
+    } catch (err) {
+      if (controller.signal.aborted) return;
+
+      console.error('Unable to load shop:', err);
+
+      setError(err instanceof ApiError ? err.message : 'Unable to load your shop.');
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+        abortControllerRef.current = null;
+      }
+    }
+  }, [shopId]);
 
   useEffect(() => {
     if (authLoading || !shopId) return;
 
-    const controller = new AbortController();
-
-    const fetchShop = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await api.get<ShopResponse>(`/shops/${shopId}`, {
-          signal: controller.signal,
-        });
-
-        if (response) {
-          setShop(response.shop);
-        }
-      } catch (err) {
-        if (controller.signal.aborted) return;
-
-        console.error('Unable to load shop:', err);
-
-        setError(err instanceof ApiError ? err.message : 'Unable to load your shop.');
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchShop();
+    queueMicrotask(() => {
+      void fetchShop();
+    });
 
     return () => {
-      controller.abort();
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
     };
-  }, [shopId, authLoading]);
+  }, [authLoading, shopId, fetchShop]);
 
   // Authentication or shop data is still loading.
   if (authLoading || (shopId && loading)) {
@@ -96,8 +97,16 @@ export default function MyShopPage() {
   // The user does not have a shop.
   if (!shopId) {
     return (
-      <div className="py-16 text-center">
-        <p className="font-semibold text-ink">You don&apos;t have a shop yet.</p>
+      <div
+        className="mx-auto flex w-full max-w-[1076px] flex-col items-center 
+      gap-6 px-8 min-[800px]:flex-row"
+      >
+        <EmptyState
+          variant="boxed"
+          emoji="🛍️"
+          title="You don't have a shop yet"
+          description="Set up your shop to start listing items."
+        />
       </div>
     );
   }
@@ -108,7 +117,7 @@ export default function MyShopPage() {
       <div className="py-16 text-center">
         <p className="font-semibold text-ink">{error ?? 'Unable to load your shop.'}</p>
 
-        <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
+        <Button type="button" className="mt-4" onClick={() => void fetchShop()}>
           Try again
         </Button>
       </div>
@@ -120,7 +129,9 @@ export default function MyShopPage() {
       {/* Full-width shop banner */}
       <section className="relative left-1/2 w-screen -translate-x-1/2 bg-primary py-8 text-white">
         <div className="mx-auto flex w-full max-w-[1076px] flex-col items-center gap-5 px-8 min-[800px]:flex-row">
-          <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center">
+            <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
+          </div>
 
           <div className="min-w-0 flex-1 text-center min-[800px]:text-left">
             <h1 className="font-display text-[28px] font-black leading-tight">{shop.name}</h1>

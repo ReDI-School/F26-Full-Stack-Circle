@@ -1,21 +1,6 @@
 import { useRouter } from 'next/navigation';
 import { Button, EmptyState, ItemCard } from '@/components';
-
-interface ShopItem {
-  id: string;
-  title: string;
-  priceCents: number;
-  oldPriceCents: number | null;
-  condition: 'NEW' | 'LIKE_NEW' | 'GOOD' | 'USED';
-  sold: boolean;
-  category: {
-    slug: string;
-    name: string;
-  };
-  photos: {
-    url: string;
-  }[];
-}
+import type { ShopItem } from '@/app/types/shop.types.';
 
 interface ShopItemsProps {
   items: ShopItem[];
