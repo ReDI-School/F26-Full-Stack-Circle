@@ -1,6 +1,7 @@
 import { Banner } from '@/components/Banner';
 import { fetchServerApiSafe } from '@/lib/serverApi';
 import HomeCategories, { type Category } from './HomeCategories';
+import HomeRows from './HomeRows';
 import LovedShops, { type Shop } from './LovedShops';
 import SellButton from './SellButton';
 
@@ -23,7 +24,9 @@ const Home = async () => {
         initialError={categoriesResult.error !== null}
       />
 
-      {/* Browse results (#50) and curated editorial rows (#49) slot */}
+      {/* Browse results (#50) slot */}
+
+      <HomeRows />
 
       <LovedShops
         initialShops={shopsResult.data?.shops}
