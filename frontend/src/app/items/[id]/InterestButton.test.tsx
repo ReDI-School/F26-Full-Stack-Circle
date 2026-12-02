@@ -11,9 +11,13 @@ import type { InterestItem, ThreadsResponse } from './interest-states';
 // ---------------------------------------------------------------------------
 
 const mockPush = vi.fn();
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
-}));
+vi.mock('next/navigation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../test/mocks/next-navigation')>();
+  return {
+    ...actual,
+    useRouter: () => ({ push: mockPush }),
+  };
+});
 
 vi.mock('next/link', () => ({
   __esModule: true,
