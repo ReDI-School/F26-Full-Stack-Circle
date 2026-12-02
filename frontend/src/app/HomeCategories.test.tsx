@@ -7,7 +7,9 @@ import { ToastProvider } from '../components/ToastProvider';
 let root: Root;
 let container: HTMLDivElement;
 let responses: ((response: Response) => void)[];
-const categories = [{ id: 'books', name: 'Books', emoji: '📚', tint: 1, itemCount: 3 }];
+const categories = [
+  { id: '123', slug: 'books', name: 'Books', emoji: '📚', tint: 1, itemCount: 3 },
+];
 const reply = async (index: number, response: Response) => {
   await act(async () => responses[index](response));
 };
