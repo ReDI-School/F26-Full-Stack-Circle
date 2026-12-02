@@ -1,14 +1,15 @@
 import { Banner } from '@/components/Banner';
 import { fetchServerApiSafe } from '@/lib/serverApi';
 import HomeCategories, { type Category } from './HomeCategories';
-import HomeRows from './HomeRows';
+import HomeRows, { type HomeRow } from './HomeRows';
 import LovedShops, { type Shop } from './LovedShops';
 import SellButton from './SellButton';
 
 const Home = async () => {
-  const [categoriesResult, shopsResult] = await Promise.all([
+  const [categoriesResult, shopsResult, rowsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
     fetchServerApiSafe<{ shops: Shop[] }>('/shops?take=4'),
+    fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows'),
   ]);
 
   return (
@@ -26,7 +27,7 @@ const Home = async () => {
 
       {/* Browse results (#50) slot */}
 
-      <HomeRows />
+      <HomeRows initialRows={rowsResult.data?.rows} initialError={rowsResult.error !== null} />
 
       <LovedShops
         initialShops={shopsResult.data?.shops}
