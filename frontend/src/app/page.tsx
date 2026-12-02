@@ -1,10 +1,8 @@
-import Link from 'next/link';
-import { Button } from '@/components/Button';
 import { Banner } from '@/components/Banner';
-import { buttonStyles } from '@/components/Button/Button.styles';
 import { fetchServerApiSafe } from '@/lib/serverApi';
 import HomeCategories, { type Category } from './HomeCategories';
 import LovedShops, { type Shop } from './LovedShops';
+import SellButton from './SellButton';
 
 const Home = async () => {
   const [categoriesResult, shopsResult] = await Promise.all([
@@ -36,15 +34,7 @@ const Home = async () => {
         variant="cta"
         title="that drawer full of stuff you never use?"
         description="list it in under a minute. your shop is created the moment you register."
-        action={
-          <Link href="/items/new">
-            <Button
-              className={`${buttonStyles({ variant: 'primary' })} inline-flex items-center justify-center`}
-            >
-              Sell something
-            </Button>
-          </Link>
-        }
+        action={<SellButton />}
       />
     </div>
   );

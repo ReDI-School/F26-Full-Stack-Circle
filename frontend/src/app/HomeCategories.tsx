@@ -14,6 +14,7 @@ export type Category = {
   emoji: string;
   tint: number;
   itemCount: number;
+  slug: string;
 };
 
 interface HomeCategoriesProps {
@@ -35,12 +36,12 @@ const HomeCategories = ({ initialCategories = [], initialError = false }: HomeCa
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
-  const changeCategory = (categoryId: string) => {
+  const changeCategory = (categorySlug: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (selectedCategory === categoryId) {
+    if (selectedCategory === categorySlug) {
       params.delete('category');
     } else {
-      params.set('category', categoryId);
+      params.set('category', categorySlug);
     }
     router.push(`/?${params.toString()}`);
   };
@@ -105,13 +106,13 @@ const HomeCategories = ({ initialCategories = [], initialError = false }: HomeCa
         ) : (
           <ul className="flex flex-wrap gap-3" aria-label="Categories">
             {categories.map((category) => (
-              <li key={category.id}>
+              <li key={category.slug} className="flex-shrink-0">
                 <CategoryTile
                   name={category.name.toLowerCase()}
                   emoji={category.emoji}
                   tint={tints[category.tint] ?? 'primary'}
-                  selected={selectedCategory === category.id}
-                  onClick={() => changeCategory(category.id)}
+                  selected={selectedCategory === category.slug}
+                  onClick={() => changeCategory(category.slug)}
                 />
               </li>
             ))}

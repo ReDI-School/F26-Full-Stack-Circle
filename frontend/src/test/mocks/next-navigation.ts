@@ -29,7 +29,7 @@ export function useParams(): Record<string, string> {
   return {};
 }
 
-export function redirect(_url: string): never {
+export function redirect(): never {
   throw new Error('redirect() called in test');
 }
 
