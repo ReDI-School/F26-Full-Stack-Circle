@@ -1,0 +1,163 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button } from '../components/Button';
+import { ItemCard } from '../components/ItemCard';
+import type { ItemCondition } from '../components/ItemCard/ItemCard.types';
+import { useApi, useToast } from '../hooks';
+
+/** One item in GET /api/home-rows, in the order the admin chose. */
+type HomeRowItem = {
+  id: string;
+  title: string;
+  priceCents: number;
+  oldPriceCents: number | null;
+  condition: ItemCondition;
+  shop: { id: string; name: string };
+  photos: { url: string }[];
+};
+
+type HomeRow = {
+  key: string;
+  title: string;
+  items: HomeRowItem[];
+};
+
+/**
+ * The copy around each row is presentation, so it lives here, keyed by the
+ * row's key. The API only decides which items appear.
+ */
+const rowCopy: Record<string, { subline: string; linkLabel: string; href?: string }> = {
+  fresh: { subline: 'just listed by the community', linkLabel: 'see everything', href: '/' },
+  // There is no price filter in the backend yet, so this link shows the
+  // prototype's toast instead of going anywhere.
+  cheap: { subline: 'broke, but make it fashion', linkLabel: 'more bargains' },
+  deals: { subline: 'prices dropped by the sellers', linkLabel: 'see all deals', href: '/' },
+  tech: {
+    subline: 'pre-loved gadgets that still go beep',
+    linkLabel: 'all electronics',
+    href: '/?category=electronics',
+  },
+};
+
+const linkClassName = 'ml-auto shrink-0 text-caption font-bold text-title hover:underline';
+
+/** "see everything →" on desktop, "see all →" below 800px, like the prototype. */
+const LinkLabel = ({ label }: { label: string }) => (
+  <>
+    <span className="max-[800px]:hidden">{label} →</span>
+    <span className="hidden max-[800px]:inline">see all →</span>
+  </>
+);
+
+const grid = 'grid grid-cols-5 gap-4 max-[800px]:grid-cols-2';
+
+const HomeRowsSkeleton = () => (
+  <div role="status" aria-label="Loading homepage rows">
+    <span className="sr-only">Loading homepage rows…</span>
+    <div aria-hidden="true" className="flex flex-col gap-9">
+      {Array.from({ length: 2 }, (_, row) => (
+        <div key={row}>
+          <div className="mb-4 h-7 w-56 rounded-pill bg-border motion-safe:animate-pulse" />
+          <div className={grid}>
+            {Array.from({ length: 5 }, (_, card) => (
+              <div
+                key={card}
+                className="h-[250px] rounded-card bg-border motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const HomeRows = () => {
+  const { data, error, loading, refetch } = useApi<{ rows: HomeRow[] }>('/home-rows');
+  const router = useRouter();
+  const toast = useToast();
+
+  if (loading) {
+    return (
+      <div className="mt-9">
+        <HomeRowsSkeleton />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div role="alert" className="mt-9 flex flex-wrap items-center gap-4">
+        <p className="text-danger-text">We couldn&apos;t load the homepage rows.</p>
+        <Button variant="ghost" size="sm" onClick={refetch}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  // The API leaves sold items out, so a row can end up empty: hide it
+  // rather than showing a heading over nothing.
+  const rows = (data?.rows ?? []).filter((row) => row.items.length > 0);
+
+  if (rows.length === 0) return null;
+
+  return (
+    <div className="mt-9 flex flex-col gap-9">
+      {rows.map((row) => {
+        const copy = rowCopy[row.key];
+        const headingId = `home-row-${row.key}`;
+
+        return (
+          <section key={row.key} aria-labelledby={headingId}>
+            <div className="mb-4 flex items-baseline gap-3">
+              <h2
+                id={headingId}
+                className="font-display text-[24px] font-black tracking-[-0.3px] text-ink"
+              >
+                {row.title}
+              </h2>
+              {copy && <p className="text-muted max-[800px]:hidden">{copy.subline}</p>}
+              {copy?.href && (
+                <Link href={copy.href} className={linkClassName}>
+                  <LinkLabel label={copy.linkLabel} />
+                </Link>
+              )}
+              {copy && !copy.href && (
+                <button
+                  type="button"
+                  className={`${linkClassName} cursor-pointer`}
+                  onClick={() => toast.success("Filter by price is on the students' backlog 😉")}
+                >
+                  <LinkLabel label={copy.linkLabel} />
+                </button>
+              )}
+            </div>
+
+            {/* A fixed five-column grid, so a short row keeps normal-sized cards. */}
+            <ul className={grid}>
+              {row.items.map((item) => (
+                <li key={item.id} className="min-w-0">
+                  <ItemCard
+                    size="sm"
+                    title={item.title}
+                    priceCents={item.priceCents}
+                    oldPriceCents={item.oldPriceCents ?? undefined}
+                    condition={item.condition}
+                    seller={item.shop.name}
+                    imageUrl={item.photos[0]?.url}
+                    onClick={() => router.push(`/items/${item.id}`)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+};
+
+export default HomeRows;
