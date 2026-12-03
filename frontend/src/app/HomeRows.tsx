@@ -1,0 +1,188 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '../components/Button';
+import { ItemCard } from '../components/ItemCard';
+import type { ItemCondition } from '../components/ItemCard/ItemCard.types';
+import { api } from '../config/api';
+import { useToast } from '../hooks';
+
+type HomeRowItem = {
+  id: string;
+  title: string;
+  priceCents: number;
+  oldPriceCents: number | null;
+  condition: ItemCondition;
+  shop: { id: string; name: string };
+  photos: { url: string }[];
+};
+
+export type HomeRow = {
+  key: string;
+  title: string;
+  items: HomeRowItem[];
+};
+
+const rowCopy: Record<string, { subline: string; linkLabel: string; href?: string }> = {
+  fresh: { subline: 'just listed by the community', linkLabel: 'see everything', href: '/' },
+  cheap: { subline: 'broke, but make it fashion', linkLabel: 'more bargains' },
+  deals: { subline: 'prices dropped by the sellers', linkLabel: 'see all deals', href: '/' },
+  tech: {
+    subline: 'pre-loved gadgets that still go beep',
+    linkLabel: 'all electronics',
+    href: '/?category=electronics',
+  },
+};
+
+const linkClassName = 'ml-auto shrink-0 text-caption font-bold text-title hover:underline';
+
+const LinkLabel = ({ label }: { label: string }) => (
+  <>
+    <span className="max-[800px]:hidden">{label} →</span>
+    <span className="hidden max-[800px]:inline">see all →</span>
+  </>
+);
+
+const grid = 'grid grid-cols-5 gap-4 max-[800px]:grid-cols-2';
+
+const HomeRowsSkeleton = () => (
+  <div role="status" aria-label="Loading homepage rows">
+    <span className="sr-only">Loading homepage rows…</span>
+    <div aria-hidden="true" className="flex flex-col gap-9">
+      {Array.from({ length: 2 }, (_, row) => (
+        <div key={row}>
+          <div className="mb-4 h-7 w-56 rounded-pill bg-border motion-safe:animate-pulse" />
+          <div className={grid}>
+            {Array.from({ length: 5 }, (_, card) => (
+              <div
+                key={card}
+                className="h-[250px] rounded-card bg-border motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+interface HomeRowsProps {
+  initialRows?: HomeRow[];
+  initialError?: boolean;
+}
+
+const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => {
+  const [allRows, setAllRows] = useState<HomeRow[]>(initialRows);
+  const [error, setError] = useState<boolean>(initialError);
+  const [loading, setLoading] = useState<boolean>(false);
+  const controllerRef = useRef<AbortController | null>(null);
+  const router = useRouter();
+  const toast = useToast();
+
+  useEffect(() => () => controllerRef.current?.abort(), []);
+
+  const retry = async () => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
+    setLoading(true);
+    setError(false);
+
+    try {
+      const response = await api.get<{ rows: HomeRow[] }>('/home-rows', {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+
+      setAllRows(response?.rows ?? []);
+      setLoading(false);
+    } catch {
+      if (controller.signal.aborted) return;
+
+      setAllRows([]);
+      setError(true);
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="mt-9">
+        <HomeRowsSkeleton />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div role="alert" className="mt-9 flex flex-wrap items-center gap-4">
+        <p className="text-danger-text">We couldn&apos;t load the homepage rows.</p>
+        <Button variant="ghost" size="sm" onClick={() => void retry()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  const rows = allRows.filter((row) => row.items.length > 0);
+
+  if (rows.length === 0) return null;
+
+  return (
+    <div className="mt-9 flex flex-col gap-9">
+      {rows.map((row) => {
+        const copy = rowCopy[row.key];
+        const headingId = `home-row-${row.key}`;
+
+        return (
+          <section key={row.key} aria-labelledby={headingId}>
+            <div className="mb-4 flex items-baseline gap-3">
+              <h2
+                id={headingId}
+                className="font-display text-[24px] font-black tracking-[-0.3px] text-ink"
+              >
+                {row.title}
+              </h2>
+              {copy && <p className="text-muted max-[800px]:hidden">{copy.subline}</p>}
+              {copy?.href && (
+                <Link href={copy.href} className={linkClassName}>
+                  <LinkLabel label={copy.linkLabel} />
+                </Link>
+              )}
+              {copy && !copy.href && (
+                <button
+                  type="button"
+                  className={`${linkClassName} cursor-pointer`}
+                  onClick={() => toast.success("Filter by price is on the students' backlog 😉")}
+                >
+                  <LinkLabel label={copy.linkLabel} />
+                </button>
+              )}
+            </div>
+            <ul className={grid}>
+              {row.items.map((item) => (
+                <li key={item.id} className="min-w-0">
+                  <ItemCard
+                    size="sm"
+                    title={item.title}
+                    priceCents={item.priceCents}
+                    oldPriceCents={item.oldPriceCents ?? undefined}
+                    condition={item.condition}
+                    seller={item.shop.name}
+                    imageUrl={item.photos[0]?.url}
+                    onClick={() => router.push(`/items/${item.id}`)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+};
+
+export default HomeRows;

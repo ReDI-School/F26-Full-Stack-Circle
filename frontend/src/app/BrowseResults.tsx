@@ -1,9 +1,11 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { EmptyState, ItemCard } from '@/components';
+import EmptyState from '@/components/EmptyState/EmptyState';
+import ItemCard from '@/components/ItemCard/ItemCard';
 import type { ItemCondition } from '@/components/ItemCard/ItemCard.types';
 import { useApi } from '@/hooks';
+import HomeRows, { type HomeRow } from './HomeRows';
 
 type BrowseItem = {
   id: string;
@@ -22,26 +24,31 @@ type BrowseResponse = {
   total: number;
 };
 
-type HomeRowsResponse = {
-  rows: { key: string; title: string; items: BrowseItem[] }[];
+type ShopResponse = {
+  shop: { id: string; name: string };
 };
 
-const ItemGrid = ({ items }: { items: BrowseItem[] }) => (
-  <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
-    {items.map((item) => (
-      <ItemCard
-        key={item.id}
-        title={item.title}
-        priceCents={item.priceCents}
-        oldPriceCents={item.oldPriceCents ?? undefined}
-        condition={item.condition}
-        category={item.category.name}
-        seller={item.shop.name}
-        imageUrl={item.photos[0]?.url}
-      />
-    ))}
-  </div>
-);
+const ItemGrid = ({ items }: { items: BrowseItem[] }) => {
+  const router = useRouter();
+
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
+      {items.map((item) => (
+        <ItemCard
+          key={item.id}
+          title={item.title}
+          priceCents={item.priceCents}
+          oldPriceCents={item.oldPriceCents ?? undefined}
+          condition={item.condition}
+          category={item.category.name}
+          seller={item.shop.name}
+          imageUrl={item.photos[0]?.url}
+          onClick={() => router.push(`/items/${encodeURIComponent(item.id)}`)}
+        />
+      ))}
+    </div>
+  );
+};
 
 const LoadingGrid = ({ label = 'Loading items' }: { label?: string }) => (
   <div role="status" aria-label={label}>
@@ -61,24 +68,40 @@ const categoryTitle = (category: string) =>
     .map((word) => word[0].toUpperCase() + word.slice(1))
     .join(' ');
 
-const FilteredResults = ({
-  query,
-  category,
-  shopId,
+const itemsUrl = (query: string, category: string, shopId: string) => {
+  const params = new URLSearchParams();
+  if (query) params.set('q', query);
+  if (category) params.set('category', category);
+  if (shopId) params.set('shopId', shopId);
+  params.set('take', '100');
+  return `/items?${params.toString()}`;
+};
+
+const resultsTitle = (query: string, category: string, items: BrowseItem[], shopName = '') => {
+  const displayCategory =
+    items.find((item) => item.category.slug === category)?.category.name ??
+    (category ? categoryTitle(category) : '');
+  const titleParts = [displayCategory, query ? `"${query}"` : '', shopName].filter(Boolean);
+
+  return query && !category && !shopName ? `Results for "${query}"` : titleParts.join(' · ');
+};
+
+const ResultsSection = ({
+  items,
+  loading,
+  error,
+  title,
+  errorMessage,
 }: {
-  query: string;
-  category: string;
-  shopId: string;
+  items: BrowseItem[];
+  loading: boolean;
+  error: Error | null;
+  title: string;
+  errorMessage: string;
 }) => {
   const router = useRouter();
-  const itemsParams = new URLSearchParams();
-  if (query) itemsParams.set('q', query);
-  if (category) itemsParams.set('category', category);
-  if (shopId) itemsParams.set('shopId', shopId);
-  itemsParams.set('take', '100');
 
-  const browse = useApi<BrowseResponse>(`/items?${itemsParams.toString()}`);
-  if (browse.loading) {
+  if (loading) {
     return (
       <section aria-label="Browse results" className="mt-10">
         <LoadingGrid />
@@ -86,27 +109,15 @@ const FilteredResults = ({
     );
   }
 
-  if (browse.error) {
+  if (error) {
     return (
       <section aria-label="Browse results" className="mt-10">
         <p role="alert" className="text-danger-text">
-          We couldn&apos;t load these items. Please try again.
+          {errorMessage}
         </p>
       </section>
     );
   }
-
-  const items = (browse.data?.items ?? []).filter((item) => !item.sold);
-  const shopName = items.find((item) => item.shop.id === shopId)?.shop.name;
-  const displayCategory =
-    items.find((item) => item.category.slug === category)?.category.name ??
-    (category ? categoryTitle(category) : '');
-  const titleParts = [
-    displayCategory,
-    query ? `"${query}"` : '',
-    shopId ? (shopName ?? 'Shop') : '',
-  ].filter(Boolean);
-  const title = query && !category && !shopId ? `Results for "${query}"` : titleParts.join(' · ');
 
   return (
     <section aria-labelledby="browse-results-heading" className="mt-10">
@@ -138,46 +149,64 @@ const FilteredResults = ({
   );
 };
 
-const EditorialRows = () => {
-  const editorial = useApi<HomeRowsResponse>('/home-rows');
-  if (editorial.loading) {
-    return (
-      <section aria-label="Featured items" className="mt-10">
-        <LoadingGrid label="Loading featured items" />
-      </section>
-    );
-  }
-
-  if (editorial.error) {
-    return (
-      <section aria-label="Featured items" className="mt-10">
-        <p role="alert" className="text-danger-text">
-          We couldn&apos;t load featured items. Please try again.
-        </p>
-      </section>
-    );
-  }
-
-  const rows = editorial.data?.rows ?? [];
+const ItemFilteredResults = ({ query, category }: { query: string; category: string }) => {
+  const browse = useApi<BrowseResponse>(itemsUrl(query, category, ''));
+  const items = (browse.data?.items ?? []).filter((item) => !item.sold);
   return (
-    <div className="mt-10 space-y-10">
-      {rows.map((row) => {
-        const items = row.items.filter((item) => !item.sold);
-        if (!items.length) return null;
-        return (
-          <section key={row.key} aria-labelledby={`home-row-${row.key}`}>
-            <h2 id={`home-row-${row.key}`} className="mb-5">
-              {row.title}
-            </h2>
-            <ItemGrid items={items} />
-          </section>
-        );
-      })}
-    </div>
+    <ResultsSection
+      items={items}
+      loading={browse.loading}
+      error={browse.error}
+      title={resultsTitle(query, category, items)}
+      errorMessage="We couldn't load these items. Please try again."
+    />
   );
 };
 
-const BrowseResults = () => {
+const ShopFilteredResults = ({
+  query,
+  category,
+  shopId,
+}: {
+  query: string;
+  category: string;
+  shopId: string;
+}) => {
+  const browse = useApi<BrowseResponse>(itemsUrl(query, category, shopId));
+  const shop = useApi<ShopResponse>(`/shops/${encodeURIComponent(shopId)}`);
+  const items = (browse.data?.items ?? []).filter((item) => !item.sold);
+  return (
+    <ResultsSection
+      items={items}
+      loading={browse.loading || shop.loading}
+      error={browse.error ?? shop.error}
+      title={resultsTitle(query, category, items, shop.data?.shop.name)}
+      errorMessage="We couldn't load this shop or its items. Please try again."
+    />
+  );
+};
+
+const FilteredResults = ({
+  query,
+  category,
+  shopId,
+}: {
+  query: string;
+  category: string;
+  shopId: string;
+}) =>
+  shopId ? (
+    <ShopFilteredResults query={query} category={category} shopId={shopId} />
+  ) : (
+    <ItemFilteredResults query={query} category={category} />
+  );
+
+interface BrowseResultsProps {
+  initialRows?: HomeRow[];
+  initialRowsError?: boolean;
+}
+
+const BrowseResults = ({ initialRows, initialRowsError = false }: BrowseResultsProps) => {
   const searchParams = useSearchParams();
   const query = searchParams.get('q')?.trim() ?? '';
   const category = searchParams.get('category')?.trim() ?? '';
@@ -186,7 +215,7 @@ const BrowseResults = () => {
   return query || category || shopId ? (
     <FilteredResults query={query} category={category} shopId={shopId} />
   ) : (
-    <EditorialRows />
+    <HomeRows initialRows={initialRows} initialError={initialRowsError} />
   );
 };
 
