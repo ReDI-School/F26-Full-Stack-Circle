@@ -105,7 +105,7 @@ const AppShell = ({ children }: AppShellProps) => {
             <NavbarLoading />
           ) : (
             <Navbar
-              user={user}
+              user={user ? { ...user, avatarUrl: user.avatarUrl ?? undefined } : null}
               unreadCount={unreadCount}
               menuItems={user?.isAdmin ? adminMenuItems : userMenuItems}
               searchValue={searchValue}

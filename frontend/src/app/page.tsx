@@ -1,12 +1,43 @@
-import HomeCategories from './HomeCategories';
+import { Banner } from '@/components/Banner';
+import { fetchServerApiSafe } from '@/lib/serverApi';
+import HomeCategories, { type Category } from './HomeCategories';
+import LovedShops, { type Shop } from './LovedShops';
+import SellButton from './SellButton';
 
-// Full homepage composition and browse routing remain in #48/#50.
-const Home = () => (
-  <div className="py-10">
-    <h1>ReDiCycle</h1>
-    <p className="mt-2 text-body">someone&apos;s old, your new</p>
-    <HomeCategories />
-  </div>
-);
+const Home = async () => {
+  const [categoriesResult, shopsResult] = await Promise.all([
+    fetchServerApiSafe<{ categories: Category[] }>('/categories'),
+    fetchServerApiSafe<{ shops: Shop[] }>('/shops?take=4'),
+  ]);
+
+  return (
+    <div>
+      <Banner
+        variant="hero"
+        title="someone's old, your new ♻"
+        description="secondhand treasures from the community. no fees, no middleman — you and the seller sort it out directly."
+      />
+
+      <HomeCategories
+        initialCategories={categoriesResult.data?.categories}
+        initialError={categoriesResult.error !== null}
+      />
+
+      {/* Browse results (#50) and curated editorial rows (#49) slot */}
+
+      <LovedShops
+        initialShops={shopsResult.data?.shops}
+        initialError={shopsResult.error !== null}
+      />
+
+      <Banner
+        variant="cta"
+        title="that drawer full of stuff you never use?"
+        description="list it in under a minute. your shop is created the moment you register."
+        action={<SellButton />}
+      />
+    </div>
+  );
+};
 
 export default Home;

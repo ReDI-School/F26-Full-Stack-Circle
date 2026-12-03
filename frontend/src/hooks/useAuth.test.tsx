@@ -40,6 +40,15 @@ const respond = async (index: number, response: Response) => {
   await act(async () => pending[index].resolve(response));
 };
 
+const mockUser = {
+  id: 'alice',
+  name: 'Alice',
+  email: 'a@b.com',
+  avatarUrl: null,
+  isAdmin: false,
+  shop: null,
+};
+
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   pending = [];
@@ -76,9 +85,9 @@ it('starts loading while /me is in flight', async () => {
 });
 
 it('sets user when /me returns 200', async () => {
-  await respond(0, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(0, Response.json({ user: mockUser }));
   expect(current.loading).toBe(false);
-  expect(current.user).toEqual({ name: 'Alice', email: 'a@b.com', isAdmin: false });
+  expect(current.user).toEqual(mockUser);
 });
 
 it('treats a 401 as guest: no user, no console error', async () => {
@@ -110,12 +119,12 @@ it('login sets user from response body without a second /me call', async () => {
   await act(async () => {
     loginPromise = current.login('a@b.com', 'pass');
   });
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
   await act(async () => {
     await loginPromise;
   });
 
-  expect(current.user).toEqual({ name: 'Alice', email: 'a@b.com', isAdmin: false });
+  expect(current.user).toEqual(mockUser);
   // Only 2 fetches total — no extra /me
   expect(pending).toHaveLength(2);
 });
@@ -126,7 +135,7 @@ it('login sets user from response body without a second /me call', async () => {
 
 it('logout clears user even when the POST fails', async () => {
   // Set up logged-in state
-  await respond(0, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(0, Response.json({ user: mockUser }));
   expect(current.user).not.toBeNull();
 
   let logoutPromise: Promise<void>;
@@ -157,17 +166,17 @@ it('refresh re-fetches /me and updates user', async () => {
   });
   // refresh must NOT set loading to true (avoids unmounting protected pages)
   expect(current.loading).toBe(false);
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
   await act(async () => {
     await refreshPromise;
   });
 
   expect(current.loading).toBe(false);
-  expect(current.user).toEqual({ name: 'Alice', email: 'a@b.com', isAdmin: false });
+  expect(current.user).toEqual(mockUser);
 });
 
 it('provides stable function references across re-renders', async () => {
-  await respond(0, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(0, Response.json({ user: mockUser }));
   const { login, register, logout, refresh } = current;
 
   // Trigger a refresh to re-render with updated state
@@ -175,7 +184,7 @@ it('provides stable function references across re-renders', async () => {
   await act(async () => {
     refreshPromise = current.refresh();
   });
-  await respond(1, Response.json({ user: { name: 'Alice', email: 'a@b.com', isAdmin: false } }));
+  await respond(1, Response.json({ user: mockUser }));
   await act(async () => {
     await refreshPromise;
   });

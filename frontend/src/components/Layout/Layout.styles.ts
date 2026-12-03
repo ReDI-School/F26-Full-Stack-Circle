@@ -8,7 +8,7 @@ export const layoutStyles = tv({
     // At least the full viewport height, so the footer can sit at the bottom.
     // The navbar is a direct child of this column, so its own `sticky top-0`
     // keeps it on top for the whole page; Layout adds no sticky of its own.
-    root: ['flex', 'min-h-screen', 'flex-col'],
+    root: ['flex', 'min-h-screen', 'flex-col', 'overflow-x-clip'],
 
     // flex-1 grows <main> to fill the leftover height, which keeps the footer
     // at the bottom of a short page instead of halfway up the screen
