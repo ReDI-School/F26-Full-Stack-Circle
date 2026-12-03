@@ -24,6 +24,9 @@ export const layoutStyles = tv({
       '[&>div:has(>[data-info-page])]:flex-col',
       '[&>div:has(>[data-info-page])]:max-w-none',
       '[&>div:has(>[data-info-page])]:mb-0',
+
+      // Clip horizontal overflow only on info pages.
+      '[&:has([data-info-page])]:overflow-x-clip',
     ],
 
     content: ['mx-auto', 'w-full', 'max-w-[1140px]', 'px-8'],

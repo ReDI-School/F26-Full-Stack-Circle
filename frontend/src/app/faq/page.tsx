@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: content.subline,
 };
 
-const SatetyTips = () => {
+const FaqPage = () => {
   return (
     <InfoPage title={content.title} subline={content.subline} cta={content.cta}>
       <FAQAccordion items={content.steps} />
@@ -19,4 +19,4 @@ const SatetyTips = () => {
   );
 };
 
-export default SatetyTips;
+export default FaqPage;

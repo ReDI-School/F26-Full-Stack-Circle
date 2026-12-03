@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import InfoPage from '@/app/(info)/InfoPage';
 import StepCard from '@/components/StepCard/StepCard';
 import { infoPages } from '@/content/info';
+import { infoPageStyles } from '@/app/(info)/InfoPage.styles';
 
 const content = infoPages.safetyTips;
 
@@ -12,9 +13,10 @@ export const metadata: Metadata = {
 };
 
 const SafetyTipsPage = () => {
+  const styles = infoPageStyles();
   return (
     <InfoPage title={content.title} subline={content.subline} cta={content.cta}>
-      <ol className="grid list-none grid-cols-1 gap-5 p-0 md:grid-cols-2">
+      <ol className={styles.content()}>
         {content.steps.map((step) => (
           <li key={step.step}>
             <StepCard title={step.title} text={step.text} />
