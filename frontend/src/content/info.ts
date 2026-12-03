@@ -3,7 +3,7 @@ import { FAQItems } from '@/components/FAQAccordion/FAQs';
 export const infoPages = {
   howToBuy: {
     title: 'How to buy',
-    subline: 'From "ooh, nice" to "it’s mine" in four steps. No fees, no checkout — just people.',
+    subline: 'From "ooh, nice" to "it\'s mine" in four steps. No fees, no checkout — just people.',
     steps: [
       {
         step: 1,
@@ -13,7 +13,7 @@ export const infoPages = {
       {
         step: 2,
         title: "Say you're interested",
-        text: 'Tap "I’m interested" on the item. The seller gets a notification and you get a thread in your inbox.',
+        text: 'Tap "I\'m interested" on the item. The seller gets a notification and you get a thread in your inbox.',
       },
       {
         step: 3,
@@ -46,7 +46,7 @@ export const infoPages = {
       {
         step: 2,
         title: 'Wait for interest',
-        text: 'Buyers tap "I’m interested" and land in your inbox. You reply when it suits you.',
+        text: 'Buyers tap "I\'m interested" and land in your inbox. You reply when it suits you.',
       },
       {
         step: 3,
@@ -56,7 +56,7 @@ export const infoPages = {
       {
         step: 4,
         title: 'Mark it sold',
-        text: 'Once it’s gone, mark the item as sold so nobody else asks. Relist it if the deal falls through.',
+        text: "Once it's gone, mark the item as sold so nobody else asks. Relist it if the deal falls through.",
       },
     ],
     cta: {
@@ -84,7 +84,7 @@ export const infoPages = {
       {
         step: 3,
         title: 'Keep chat on ReDiCycle',
-        text: 'Agree on everything in your inbox thread, so there’s a record if something goes sideways.',
+        text: "Agree on everything in your inbox thread, so there's a record if something goes sideways.",
       },
       {
         step: 4,
@@ -93,7 +93,7 @@ export const infoPages = {
       },
     ],
     cta: {
-      title: 'Questions we didn’t answer?',
+      title: "Questions we didn't answer?",
       description: 'The FAQ covers the rest.',
       buttonLabel: 'Read the FAQ',
       href: '/faq',
