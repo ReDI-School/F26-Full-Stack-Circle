@@ -6,6 +6,7 @@ import { api } from '@/config/api';
 import { formatPrice } from '@/lib/price';
 import { useToast } from '@/hooks';
 import type { AdminItem, HomeRow } from './page';
+import Image from 'next/image';
 import {
   rowEditorStyles,
   rowHeaderStyles,
@@ -146,7 +147,7 @@ const RowEditor = ({ row }: RowEditorProps) => {
         await api.put(`/home-rows/${row.key}`, {
           itemIds: updatedItems.map((item) => item.id),
         });
-
+        setItems(updatedItems);
         toast.success('Homepage row updated.');
       } catch (error) {
         setItems(previousItems);
@@ -202,7 +203,18 @@ const RowEditor = ({ row }: RowEditorProps) => {
           {items.map((item) => (
             <div key={item.id} className={productChipStyles()}>
               <div className={productImageStyles({ size: 'chip' })}>
-                <div className={productPlaceholderStyles({ variant: 'blue' })} />
+                {item.photos?.[0]?.url && item.photos[0].url.startsWith('http') ? (
+                  <Image
+                    src={item.photos[0].url}
+                    alt={item.title}
+                    // width={30}
+                    // height={30}
+                    fill
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <div className={productPlaceholderStyles({ variant: 'blue' })} />
+                )}
               </div>
 
               <span className={productTitleStyles()}>{item.title}</span>
