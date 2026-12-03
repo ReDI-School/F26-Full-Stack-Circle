@@ -27,6 +27,7 @@ const Home = async () => {
   const [categoriesResult, shopsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
     fetchServerApiSafe<{ shops: Shop[] }>('/shops?take=4'),
+    fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows'),
   ]);
 
   return (
