@@ -9,6 +9,7 @@ import type { ItemCondition } from '../components/ItemCard/ItemCard.types';
 import { api } from '../config/api';
 import { useToast } from '../hooks';
 
+/** One item in GET /api/home-rows, in the order the admin chose. */
 type HomeRowItem = {
   id: string;
   title: string;
@@ -25,8 +26,17 @@ export type HomeRow = {
   items: HomeRowItem[];
 };
 
+/**
+ * The copy around each row is presentation, so it lives here, keyed by the
+ * row's key. The API only decides which items appear.
+ *
+ * rowCopy only covers the four keys defined in the prototype spec (#49).
+ * A row with an unknown key renders with just its title: no subline or link.
+ */
 const rowCopy: Record<string, { subline: string; linkLabel: string; href?: string }> = {
   fresh: { subline: 'just listed by the community', linkLabel: 'see everything', href: '/' },
+  // There is no price filter in the backend yet, so this link shows the
+  // prototype's toast instead of going anywhere.
   cheap: { subline: 'broke, but make it fashion', linkLabel: 'more bargains' },
   deals: { subline: 'prices dropped by the sellers', linkLabel: 'see all deals', href: '/' },
   tech: {
@@ -38,6 +48,7 @@ const rowCopy: Record<string, { subline: string; linkLabel: string; href?: strin
 
 const linkClassName = 'ml-auto shrink-0 text-caption font-bold text-title hover:underline';
 
+/** "see everything →" on desktop, "see all →" below 800px, like the prototype. */
 const LinkLabel = ({ label }: { label: string }) => (
   <>
     <span className="max-[800px]:hidden">{label} →</span>
@@ -47,7 +58,7 @@ const LinkLabel = ({ label }: { label: string }) => (
 
 const grid = 'grid grid-cols-5 gap-4 max-[800px]:grid-cols-2';
 
-const HomeRowsSkeleton = () => (
+export const HomeRowsSkeleton = () => (
   <div role="status" aria-label="Loading homepage rows">
     <span className="sr-only">Loading homepage rows…</span>
     <div aria-hidden="true" className="flex flex-col gap-9">
@@ -68,20 +79,37 @@ const HomeRowsSkeleton = () => (
   </div>
 );
 
+/** Returns the same set when the id is already in it, so React skips the re-render. */
+const withId = (ids: ReadonlySet<string>, id: string) => (ids.has(id) ? ids : new Set(ids).add(id));
+
 interface HomeRowsProps {
   initialRows?: HomeRow[];
   initialError?: boolean;
 }
 
+/** Rendered on the server with initialRows; only "Try again" fetches from the browser. */
 const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => {
   const [allRows, setAllRows] = useState<HomeRow[]>(initialRows);
   const [error, setError] = useState<boolean>(initialError);
   const [loading, setLoading] = useState<boolean>(false);
   const controllerRef = useRef<AbortController | null>(null);
+  // Items whose photo failed to load: they show the card's placeholder instead.
+  const [brokenIds, setBrokenIds] = useState<ReadonlySet<string>>(new Set());
   const router = useRouter();
   const toast = useToast();
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  // A photo that fails between the server HTML arriving and hydration finishing fires
+  // its error event before React is listening, so each card also checks, as it mounts,
+  // whether its image has already failed.
+  const flagIfPhotoBroken = (li: HTMLLIElement | null) => {
+    const id = li?.dataset.itemId;
+    const img = li?.querySelector('img');
+    if (id && img?.complete && img.naturalWidth === 0) {
+      setBrokenIds((ids) => withId(ids, id));
+    }
+  };
 
   const retry = async () => {
     controllerRef.current?.abort();
@@ -127,6 +155,8 @@ const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => 
     );
   }
 
+  // The API leaves sold items out, so a row can end up empty: hide it
+  // rather than showing a heading over nothing.
   const rows = allRows.filter((row) => row.items.length > 0);
 
   if (rows.length === 0) return null;
@@ -162,9 +192,19 @@ const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => 
                 </button>
               )}
             </div>
+
+            {/* Fixed five columns on purpose (#49 + prototype): a short row keeps
+                normal-sized cards, left-aligned, instead of stretching them. */}
             <ul className={grid}>
               {row.items.map((item) => (
-                <li key={item.id} className="min-w-0">
+                <li
+                  key={item.id}
+                  ref={flagIfPhotoBroken}
+                  data-item-id={item.id}
+                  className="min-w-0"
+                  // error doesn't bubble, so listen in the capture phase.
+                  onErrorCapture={() => setBrokenIds((ids) => withId(ids, item.id))}
+                >
                   <ItemCard
                     size="sm"
                     title={item.title}
@@ -172,7 +212,7 @@ const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => 
                     oldPriceCents={item.oldPriceCents ?? undefined}
                     condition={item.condition}
                     seller={item.shop.name}
-                    imageUrl={item.photos[0]?.url}
+                    imageUrl={brokenIds.has(item.id) ? undefined : item.photos[0]?.url}
                     onClick={() => router.push(`/items/${item.id}`)}
                   />
                 </li>
