@@ -7,7 +7,7 @@ import type { ShopItem } from '@/app/types/shop.types.';
 import { api, ApiError } from '@/config/api';
 import useAuth from '@/hooks/useAuth';
 import { Avatar, Button, EmptyState } from '@/components';
-
+import { RequireAuth } from '@/components/RequireAuth';
 import ShopItems from './ShopItems';
 
 interface ShopData {
@@ -26,7 +26,17 @@ interface ShopResponse {
   shop: ShopData;
 }
 
+// Protected shop page
 export default function MyShopPage() {
+  return (
+    <RequireAuth>
+      <MyShopContent />
+    </RequireAuth>
+  );
+}
+
+// Shop content is rendered only after authentication.
+function MyShopContent() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
@@ -98,8 +108,8 @@ export default function MyShopPage() {
   if (!shopId) {
     return (
       <div
-        className="mx-auto flex w-full max-w-[1076px] flex-col items-center 
-      gap-6 px-8 min-[800px]:flex-row"
+        className="mx-auto flex w-full max-w-[1076px] flex-col items-center
+          gap-6 px-8 min-[800px]:flex-row"
       >
         <EmptyState
           variant="boxed"
