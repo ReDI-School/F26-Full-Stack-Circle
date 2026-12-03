@@ -58,7 +58,7 @@ const LinkLabel = ({ label }: { label: string }) => (
 
 const grid = 'grid grid-cols-5 gap-4 max-[800px]:grid-cols-2';
 
-const HomeRowsSkeleton = () => (
+export const HomeRowsSkeleton = () => (
   <div role="status" aria-label="Loading homepage rows">
     <span className="sr-only">Loading homepage rows…</span>
     <div aria-hidden="true" className="flex flex-col gap-9">
@@ -79,6 +79,9 @@ const HomeRowsSkeleton = () => (
   </div>
 );
 
+/** Returns the same set when the id is already in it, so React skips the re-render. */
+const withId = (ids: ReadonlySet<string>, id: string) => (ids.has(id) ? ids : new Set(ids).add(id));
+
 interface HomeRowsProps {
   initialRows?: HomeRow[];
   initialError?: boolean;
@@ -90,10 +93,23 @@ const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => 
   const [error, setError] = useState<boolean>(initialError);
   const [loading, setLoading] = useState<boolean>(false);
   const controllerRef = useRef<AbortController | null>(null);
+  // Items whose photo failed to load: they show the card's placeholder instead.
+  const [brokenIds, setBrokenIds] = useState<ReadonlySet<string>>(new Set());
   const router = useRouter();
   const toast = useToast();
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  // A photo that fails between the server HTML arriving and hydration finishing fires
+  // its error event before React is listening, so each card also checks, as it mounts,
+  // whether its image has already failed.
+  const flagIfPhotoBroken = (li: HTMLLIElement | null) => {
+    const id = li?.dataset.itemId;
+    const img = li?.querySelector('img');
+    if (id && img?.complete && img.naturalWidth === 0) {
+      setBrokenIds((ids) => withId(ids, id));
+    }
+  };
 
   const retry = async () => {
     controllerRef.current?.abort();
@@ -181,7 +197,14 @@ const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => 
                 normal-sized cards, left-aligned, instead of stretching them. */}
             <ul className={grid}>
               {row.items.map((item) => (
-                <li key={item.id} className="min-w-0">
+                <li
+                  key={item.id}
+                  ref={flagIfPhotoBroken}
+                  data-item-id={item.id}
+                  className="min-w-0"
+                  // error doesn't bubble, so listen in the capture phase.
+                  onErrorCapture={() => setBrokenIds((ids) => withId(ids, item.id))}
+                >
                   <ItemCard
                     size="sm"
                     title={item.title}
@@ -189,7 +212,7 @@ const HomeRows = ({ initialRows = [], initialError = false }: HomeRowsProps) => 
                     oldPriceCents={item.oldPriceCents ?? undefined}
                     condition={item.condition}
                     seller={item.shop.name}
-                    imageUrl={item.photos[0]?.url}
+                    imageUrl={brokenIds.has(item.id) ? undefined : item.photos[0]?.url}
                     onClick={() => router.push(`/items/${item.id}`)}
                   />
                 </li>
