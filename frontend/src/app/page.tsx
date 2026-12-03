@@ -1,10 +1,29 @@
+import { Suspense } from 'react';
 import { Banner } from '@/components/Banner';
-import { fetchServerApiSafe } from '@/lib/serverApi';
+import { fetchServerApiSafe, type ServerApiResult } from '@/lib/serverApi';
 import HomeCategories, { type Category } from './HomeCategories';
+import HomeRows, { HomeRowsSkeleton, type HomeRow } from './HomeRows';
 import LovedShops, { type Shop } from './LovedShops';
 import SellButton from './SellButton';
 
+/**
+ * Streams in on its own: while /home-rows is slow, the rest of the page is already
+ * visible and the rows show their skeleton. The request starts in Home, in parallel
+ * with the others, and is only awaited here.
+ */
+const HomeRowsSection = async ({
+  rowsPromise,
+}: {
+  rowsPromise: Promise<ServerApiResult<{ rows: HomeRow[] }>>;
+}) => {
+  const rowsResult = await rowsPromise;
+
+  return <HomeRows initialRows={rowsResult.data?.rows} initialError={rowsResult.error !== null} />;
+};
+
 const Home = async () => {
+  const rowsPromise = fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
+
   const [categoriesResult, shopsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
     fetchServerApiSafe<{ shops: Shop[] }>('/shops?take=4'),
@@ -23,7 +42,17 @@ const Home = async () => {
         initialError={categoriesResult.error !== null}
       />
 
-      {/* Browse results (#50) and curated editorial rows (#49) slot */}
+      {/* Browse results (#50) slot */}
+
+      <Suspense
+        fallback={
+          <div className="mt-9">
+            <HomeRowsSkeleton />
+          </div>
+        }
+      >
+        <HomeRowsSection rowsPromise={rowsPromise} />
+      </Suspense>
 
       <LovedShops
         initialShops={shopsResult.data?.shops}
