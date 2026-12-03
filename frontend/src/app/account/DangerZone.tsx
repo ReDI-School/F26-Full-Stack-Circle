@@ -13,6 +13,7 @@ const DangerZone = () => {
 
   const [checking, setChecking] = useState(false);
   const [itemCount, setItemCount] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
   const deletedRef = useRef(false);
 
@@ -51,6 +52,7 @@ const DangerZone = () => {
   const confirmDelete = async () => {
     if (deletingRef.current) return;
     deletingRef.current = true;
+    setDeleting(true);
 
     try {
       await api.del('/me');
@@ -59,6 +61,7 @@ const DangerZone = () => {
       router.push('/');
     } catch {
       deletingRef.current = false;
+      setDeleting(false);
       setItemCount(null);
       toast.error("We couldn't delete your account. Please try again.");
     }
@@ -101,8 +104,12 @@ const DangerZone = () => {
         title="Delete your account?"
         description={description}
         cancelLabel="Keep it"
-        confirmLabel="Delete"
-        onCancel={() => setItemCount(null)}
+        confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+        // Escape, a click outside and "Keep it" all land here: once the request is on
+        // its way they must not close the dialog, because the delete can't be cancelled.
+        onCancel={() => {
+          if (!deleting) setItemCount(null);
+        }}
         onConfirm={() => void confirmDelete()}
       />
     </section>
