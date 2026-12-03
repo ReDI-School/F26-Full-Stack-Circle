@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 
 export interface User {
+  id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
   isAdmin: boolean;
+  shop: { id: string; name: string; subline: string | null } | null;
 }
 
 export interface AuthResponse {
