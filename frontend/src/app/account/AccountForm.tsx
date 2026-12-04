@@ -13,7 +13,7 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 const FIELD_NAMES: FieldName[] = ['name', 'email', 'shopName', 'avatarUrl'];
 
 const AccountForm = () => {
-  const { user, refresh } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
   const router = useRouter();
 
@@ -55,11 +55,13 @@ const AccountForm = () => {
         setEmail(data.user.email);
         setShopName(data.user.shop?.name ?? '');
         setAvatarUrl(data.user.avatarUrl ?? '');
+
+        // The PATCH already returns the updated user: put it in the auth context so the
+        // navbar avatar and shop name change right away. No /auth/me round trip, so a
+        // failing second request can't log someone out after a save that worked.
+        setUser(data.user);
       }
 
-      // The auth context has no setter, so re-read /auth/me: the navbar avatar and
-      // the shop name update right away, without a page reload.
-      await refresh();
       toast.success('Saved.');
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
