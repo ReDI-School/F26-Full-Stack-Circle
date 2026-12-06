@@ -20,6 +20,8 @@ export interface AuthContextType {
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Replaces the signed-in user with one the API just returned, without another request. */
+  setUser: (user: User) => void;
 }
 
 export interface AuthProviderProps {

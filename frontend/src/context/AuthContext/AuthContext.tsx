@@ -60,7 +60,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [syncUser]);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, refresh }),
+    () => ({ user, loading, login, register, logout, refresh, setUser }),
     [user, loading, login, register, logout, refresh]
   );
 
