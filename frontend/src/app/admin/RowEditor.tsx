@@ -203,13 +203,12 @@ const RowEditor = ({ row }: RowEditorProps) => {
           {items.map((item) => (
             <div key={item.id} className={productChipStyles()}>
               <div className={productImageStyles({ size: 'chip' })}>
-                {item.photos?.[0]?.url && item.photos[0].url.startsWith('http') ? (
+                {item.photos?.[0]?.url ? (
                   <Image
                     src={item.photos[0].url}
                     alt={item.title}
-                    // width={30}
-                    // height={30}
-                    fill
+                    width={30}
+                    height={30}
                     className="size-full object-cover"
                   />
                 ) : (
@@ -279,7 +278,17 @@ const RowEditor = ({ row }: RowEditorProps) => {
                       className={productSearchResultStyles()}
                     >
                       <div className={productImageStyles({ size: 'dropdown' })}>
-                        <div className={productPlaceholderStyles({ variant: 'blue' })} />
+                        {item.photos?.[0]?.url ? (
+                          <Image
+                            src={item.photos[0].url}
+                            alt={item.title}
+                            width={30}
+                            height={30}
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          <div className={productPlaceholderStyles({ variant: 'blue' })} />
+                        )}
                       </div>
 
                       <span className={productSearchDetailsStyles()}>
