@@ -46,7 +46,7 @@ export default function ShopItems({ items, seller }: ShopItemsProps) {
     try {
       await api.del(`/items/${itemToRemove.id}`);
       setShopItems((list) => list.filter((item) => item.id !== itemToRemove.id));
-      toast.success('Listing removed');
+      toast.success('Listing removed.');
       setItemToRemove(null);
     } catch (error) {
       toast.error(
@@ -117,8 +117,10 @@ export default function ShopItems({ items, seller }: ShopItemsProps) {
         title={`Remove "${itemToRemove?.title ?? ''}"?`}
         description="Are you sure? The listing will be gone for good — no turning back."
         cancelLabel="Keep it"
-        confirmLabel="Remove it"
-        onCancel={() => setItemToRemove(null)}
+        confirmLabel={removing ? 'Removing…' : 'Remove it'}
+        onCancel={() => {
+          if (!removing) setItemToRemove(null);
+        }}
         onConfirm={() => void confirmRemove()}
       />
     </>
