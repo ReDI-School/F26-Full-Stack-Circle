@@ -103,6 +103,10 @@ jobs:
       - name: Run the seed
         run: pnpm --filter backend db:seed
 
+      - name: Test listing removal
+        working-directory: backend
+        run: JWT_SECRET="$(openssl rand -hex 32)" node --import tsx --test tests/removeItem.test.ts
+
   format:
     name: Formatting
     runs-on: ubuntu-latest
