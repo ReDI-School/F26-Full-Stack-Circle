@@ -181,6 +181,29 @@ export class ItemController {
     }
   }
 
+  async remove(req: Request, res: Response) {
+    if (!req.user) {
+      return res.status(401).json({ error: 'You need to log in.' });
+    }
+
+    const params = getItemByIdRequestSchema.safeParse(req.params);
+    if (!params.success) {
+      return res.status(400).json({ error: 'Invalid item id: expected a UUID' });
+    }
+
+    try {
+      await itemService.remove(params.data.id, req.user.id);
+      return res.status(204).end();
+    } catch (error: unknown) {
+      if (error instanceof ItemError) {
+        return res.status(error.statusCode).json({ error: error.message });
+      }
+
+      console.error('Error removing item:', error);
+      return res.status(500).json({ error: 'Failed to remove item' });
+    }
+  }
+
   async setSold(req: Request, res: Response) {
     if (!req.user) {
       return res.status(401).json({
