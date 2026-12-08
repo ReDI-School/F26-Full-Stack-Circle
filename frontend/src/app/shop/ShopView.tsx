@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, notFound } from 'next/navigation';
 
 import type { ShopData, ShopResponse } from '@/app/types/shop.types.';
@@ -27,71 +27,60 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
 
   const targetShopId = isOwn ? user?.shop?.id : requestedShopId;
 
-  const fetchShop = useCallback(async () => {
+  useEffect(() => {
     if (authLoading || !targetShopId) return;
 
+    // Abort previous request
     abortControllerRef.current?.abort();
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    let redirecting = false;
+    const fetchShop = async () => {
+      try {
+        // setLoading(true);
+        setError(null);
 
-    try {
-      setLoading(true);
-      setError(null);
+        const response = await api.get<ShopResponse>(`/shops/${targetShopId}`, {
+          signal: controller.signal,
+        });
 
-      const response = await api.get<ShopResponse>(`/shops/${targetShopId}`, {
-        signal: controller.signal,
-      });
+        if (controller.signal.aborted) return;
 
-      if (controller.signal.aborted) return;
+        if (response?.shop) {
+          // If the requested shop belongs to the logged-in user,
+          // redirect to their own shop page.
+          if (!isOwn && response.shop.owner.id === user?.id) {
+            router.replace('/shop');
+            return;
+          }
 
-      if (!response?.shop) {
+          setShop(response.shop);
+        } else {
+          setShop(null);
+          setError('Unable to load this shop.');
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
         setShop(null);
-        setError('Unable to load this shop.');
-        return;
+        setError(err instanceof ApiError ? err.message : 'Unable to load this shop.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          abortControllerRef.current = null;
+        }
       }
+    };
 
-      // Redirect to the user's own shop.
-      if (!isOwn && response.shop.owner.id === user?.id) {
-        redirecting = true;
-        router.replace('/shop');
-        return;
-      }
-
-      setShop(response.shop);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-
-      console.error('Unable to load shop:', err);
-
-      if (err instanceof ApiError && err.status === 404) {
-        setShop(null);
-        setError('NOT_FOUND');
-      } else {
-        setError(
-          err instanceof ApiError ? err.message : 'Unable to load this shop. Please try again.'
-        );
-      }
-    } finally {
-      if (!controller.signal.aborted && !redirecting) {
-        setLoading(false);
-        abortControllerRef.current = null;
-      }
-    }
-  }, [authLoading, targetShopId, isOwn, user?.id, router]);
-
-  useEffect(() => {
     void fetchShop();
 
     return () => {
-      abortControllerRef.current?.abort();
+      controller.abort();
       abortControllerRef.current = null;
     };
-  }, [fetchShop, retryCount]);
+  }, [authLoading, targetShopId, isOwn, user?.id, router, retryCount]);
 
-  if ((isOwn && authLoading) || (targetShopId && loading)) {
+  if (targetShopId && loading) {
     return <div className="py-16 text-center text-muted">Loading shop...</div>;
   }
 
@@ -112,7 +101,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
     notFound();
   }
 
-  if (error || !shop) {
+  if ((!loading && typeof shop === 'undefined') || shop === null) {
     return (
       <div className="py-16 text-center">
         <p className="font-semibold text-ink">{error ?? 'Unable to load this shop.'}</p>
