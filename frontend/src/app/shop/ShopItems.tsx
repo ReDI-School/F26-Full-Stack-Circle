@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, ConfirmDialog, EmptyState, ItemCard } from '@/components';
 import { api, ApiError } from '@/config/api';
-import { useAuth, useToast } from '@/hooks';
+import { useToast } from '@/hooks';
 import type { ShopItem } from '@/app/types/shop.types.';
 import ItemActions, { type ItemUpdate } from './ItemActions';
 
 interface ShopItemsProps {
   items: ShopItem[];
   seller: string;
+  isOwn: boolean;
 }
 const cardShell = [
   'flex flex-col overflow-hidden rounded-card border border-border bg-surface',
@@ -19,11 +20,9 @@ const cardShell = [
   '[&>button]:hover:translate-y-0 [&>button]:hover:shadow-none',
 ].join(' ');
 
-export default function ShopItems({ items, seller }: ShopItemsProps) {
+export default function ShopItems({ items, seller, isOwn }: ShopItemsProps) {
   const router = useRouter();
   const toast = useToast();
-  const { user } = useAuth();
-  const ownShopId = user?.shop?.id;
 
   const [shopItems, setShopItems] = useState(items);
 
@@ -62,12 +61,18 @@ export default function ShopItems({ items, seller }: ShopItemsProps) {
       <EmptyState
         variant="boxed"
         emoji="🧦"
-        title="Your shop is empty"
-        description="That drawer full of stuff you never use? List it!"
+        title={isOwn ? 'Your shop is empty' : 'No items listed yet'}
+        description={
+          isOwn
+            ? 'That drawer full of stuff you never use? List it!'
+            : 'This seller has not listed any items yet.'
+        }
         action={
-          <Button type="button" onClick={() => router.push('/items/new')}>
-            + Add your first item
-          </Button>
+          isOwn ? (
+            <Button type="button" onClick={() => router.push('/items/new')}>
+              + Add your first item
+            </Button>
+          ) : undefined
         }
       />
     );
@@ -93,8 +98,7 @@ export default function ShopItems({ items, seller }: ShopItemsProps) {
             />
           );
 
-          if (!ownShopId || item.shop.id !== ownShopId) return card;
-
+          if (!isOwn) return card;
           return (
             <div key={item.id} className={cardShell}>
               {card}

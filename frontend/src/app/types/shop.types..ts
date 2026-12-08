@@ -17,3 +17,19 @@ export interface ShopItem {
     url: string;
   }[];
 }
+
+export interface ShopData {
+  id: string;
+  name: string;
+  subline: string | null;
+  owner: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  };
+  items: ShopItem[];
+}
+
+export interface ShopResponse {
+  shop: ShopData;
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ShopItem } from '@/app/types/shop.types.';
+import type { ShopData, ShopResponse } from '@/app/types/shop.types.';
 
 import { api, ApiError } from '@/config/api';
 import useAuth from '@/hooks/useAuth';
@@ -10,33 +10,22 @@ import { Avatar, Button, EmptyState } from '@/components';
 import { RequireAuth } from '@/components/RequireAuth';
 import ShopItems from './ShopItems';
 
-interface ShopData {
-  id: string;
-  name: string;
-  subline: string | null;
-  owner: {
-    id: string;
-    name: string;
-    avatarUrl: string | null;
-  };
-  items: ShopItem[];
+interface ShopContentProps {
+  shopId?: string;
+  isOwn: boolean;
 }
 
-interface ShopResponse {
-  shop: ShopData;
-}
-
-// Protected shop page
+// Existing /shop route: show the logged-in user's shop.
 export default function MyShopPage() {
   return (
     <RequireAuth>
-      <MyShopContent />
+      <ShopContent isOwn />
     </RequireAuth>
   );
 }
 
-// Shop content is rendered only after authentication.
-function MyShopContent() {
+// Shared shop page content. The UI remains in this existing file.
+export function ShopContent({ shopId: requestedShopId, isOwn }: ShopContentProps) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
@@ -45,11 +34,11 @@ function MyShopContent() {
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const shopId = user?.shop?.id;
+  const targetShopId = isOwn ? user?.shop?.id : requestedShopId;
 
   // Fetch shop data. Abort any previous request before starting another.
   const fetchShop = useCallback(async () => {
-    if (!shopId) return;
+    if (!targetShopId) return;
 
     abortControllerRef.current?.abort();
 
@@ -60,34 +49,39 @@ function MyShopContent() {
       setLoading(true);
       setError(null);
 
-      const response = await api.get<ShopResponse>(`/shops/${shopId}`, {
+      const response = await api.get<ShopResponse>(`/shops/${targetShopId}`, {
         signal: controller.signal,
       });
 
       if (controller.signal.aborted) return;
 
-      if (response) {
-        setShop(response.shop);
+      // If this is the logged-in user's own shop, redirect to /shop
+      if (response?.shop) {
+        if (!isOwn && response.shop.owner.id === user?.id) {
+          router.replace('/shop');
+        } else {
+          setShop(response.shop);
+        }
       } else {
         setShop(null);
-        setError('Unable to load your shop.');
+        setError('Unable to load this shop.');
       }
     } catch (err) {
       if (controller.signal.aborted) return;
 
       console.error('Unable to load shop:', err);
 
-      setError(err instanceof ApiError ? err.message : 'Unable to load your shop.');
+      setError(err instanceof ApiError ? err.message : 'Unable to load this shop.');
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
         abortControllerRef.current = null;
       }
     }
-  }, [shopId]);
+  }, [targetShopId]);
 
   useEffect(() => {
-    if (authLoading || !shopId) return;
+    if ((isOwn && authLoading) || !targetShopId) return;
 
     queueMicrotask(() => {
       void fetchShop();
@@ -97,15 +91,14 @@ function MyShopContent() {
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
     };
-  }, [authLoading, shopId, fetchShop]);
+  }, [authLoading, targetShopId, fetchShop, isOwn]);
 
   // Authentication or shop data is still loading.
-  if (authLoading || (shopId && loading)) {
-    return <div className="py-16 text-center text-muted">Loading your shop...</div>;
+  if ((isOwn && authLoading) || (targetShopId && loading)) {
+    return <div className="py-16 text-center text-muted">Loading shop...</div>;
   }
 
-  // The user does not have a shop.
-  if (!shopId) {
+  if (!targetShopId) {
     return (
       <div
         className="mx-auto flex w-full max-w-[1076px] flex-col items-center
@@ -150,16 +143,17 @@ function MyShopContent() {
 
             <p className="mt-2 font-bold">{shop.items.length} items listed</p>
           </div>
-
-          <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
-            Edit account
-          </Button>
+          {isOwn && (
+            <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
+              Edit account
+            </Button>
+          )}
         </div>
       </section>
 
       {/* Shop products */}
       <div className="mx-auto w-full max-w-[1076px] px-8 py-8">
-        <ShopItems items={shop.items} seller={shop.owner.name} />
+        <ShopItems key={shop.id} items={shop.items} seller={shop.owner.name} isOwn={isOwn} />
       </div>
     </div>
   );
