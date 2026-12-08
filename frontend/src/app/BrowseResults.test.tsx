@@ -69,7 +69,7 @@ it('keeps the shop title when the filtered shop has no matching items', async ()
   await act(async () => root.render(<BrowseResults />));
 
   await respond('/api/items?shopId=shop-3&take=100', { items: [], total: 0 });
-  await respond('/api/shops/shop-3', {
+  await respond('/api/shop/shop-3', {
     shop: { id: 'shop-3', name: "Lena's shop" },
   });
 
