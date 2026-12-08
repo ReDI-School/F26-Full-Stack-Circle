@@ -1,11 +1,17 @@
-/**
- * The register page.
- *
- * TODO: build the sign-up form. Creating an account is what opens a shop,
- * so this is where a new seller starts.
- */
-const Register = () => {
-  return <h1>Register</h1>;
-};
+import { Suspense } from 'react';
 
-export default Register;
+import { AuthLayout } from '../../components';
+import RegisterForm from './RegisterForm';
+
+const RegisterPage = () => (
+  <AuthLayout
+    title="Join ReDiCycle."
+    description="Register and your personal shop is created automatically — list your first item in under a minute."
+  >
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
+  </AuthLayout>
+);
+
+export default RegisterPage;

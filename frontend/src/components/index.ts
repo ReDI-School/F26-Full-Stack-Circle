@@ -1,3 +1,4 @@
+export * from './AuthLayout';
 export * from './Avatar';
 export * from './AvatarMenu';
 export * from './Banner';
