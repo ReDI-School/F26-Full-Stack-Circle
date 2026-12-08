@@ -1,6 +1,18 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'www.bfgcdn.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.oliunid.de',
+      },
+    ],
+  },
   /**
    * In production, Vercel routes `/api` to the backend service before the
    * request ever reaches Next.js (see vercel.json). In development there is
