@@ -41,7 +41,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
         // setLoading(true);
         setError(null);
 
-        const response = await api.get<ShopResponse>(`/shops/${targetShopId}`, {
+        const response = await api.get<ShopResponse>(`/shop/${targetShopId}`, {
           signal: controller.signal,
         });
 
