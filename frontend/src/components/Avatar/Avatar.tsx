@@ -2,7 +2,7 @@ import { avatarStyles } from './Avatar.styles';
 import type { AvatarProps } from './Avatar.types';
 import { getInitials } from './AvatarHelpers';
 import { colourFor } from './AvatarHelpers';
-
+import Image from 'next/image';
 /**
  * TODO: build the Avatar.
  *
@@ -17,7 +17,12 @@ const Avatar = ({ name, src, size = 'md' }: AvatarProps) => {
   return (
     <span className={avatarStyles({ size, colours: colour })}>
       {src ? (
-        <img src={src} alt={name} />
+        <Image
+          src={src}
+          alt={name}
+          width={size === 'sm' ? 32 : size === 'md' ? 44 : 64}
+          height={size === 'sm' ? 32 : size === 'md' ? 44 : 64}
+        />
       ) : (
         <span role="img" aria-label={name}>
           {initials}
