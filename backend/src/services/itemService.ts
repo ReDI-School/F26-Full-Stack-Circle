@@ -175,4 +175,12 @@ export class ItemService {
       include: itemDetails,
     });
   }
+
+  async remove(id: string, userId: string) {
+    await this.getOwnedItem(id, userId);
+    const { count } = await prisma.item.deleteMany({ where: { id, shop: { ownerId: userId } } });
+    if (count === 0) {
+      throw new ItemError(404, 'Item not found');
+    }
+  }
 }
