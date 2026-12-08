@@ -9,6 +9,7 @@ import useAuth from '@/hooks/useAuth';
 import { Avatar, Button, EmptyState } from '@/components';
 import { RequireAuth } from '@/components/RequireAuth';
 import ShopItems from './ShopItems';
+import { notFound } from 'next/navigation';
 
 interface ShopContentProps {
   shopId?: string;
@@ -68,9 +69,6 @@ export function ShopContent({ shopId: requestedShopId, isOwn }: ShopContentProps
       }
     } catch (err) {
       if (controller.signal.aborted) return;
-
-      console.error('Unable to load shop:', err);
-
       setError(err instanceof ApiError ? err.message : 'Unable to load this shop.');
     } finally {
       if (!controller.signal.aborted) {
@@ -116,15 +114,7 @@ export function ShopContent({ shopId: requestedShopId, isOwn }: ShopContentProps
 
   // The shop could not be loaded.
   if (error || !shop) {
-    return (
-      <div className="py-16 text-center">
-        <p className="font-semibold text-ink">{error ?? 'Unable to load your shop.'}</p>
-
-        <Button type="button" className="mt-4" onClick={() => void fetchShop()}>
-          Try again
-        </Button>
-      </div>
-    );
+    return notFound();
   }
 
   return (
