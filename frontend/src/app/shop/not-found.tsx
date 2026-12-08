@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-const ItemNotFound = () => (
+const ShopNotFound = () => (
   <main className="mx-auto flex min-h-[50vh] w-full max-w-[1076px] flex-col items-center justify-center px-8 py-16 text-center">
     <p className="text-caption font-bold uppercase tracking-wider text-muted">
       404 · Shop not found
@@ -18,4 +18,4 @@ const ItemNotFound = () => (
   </main>
 );
 
-export default ItemNotFound;
+export default ShopNotFound;

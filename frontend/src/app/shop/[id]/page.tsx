@@ -1,10 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { ShopContent } from '../page';
+import ShopView from '../ShopView';
 
 export default function PublicShopPage() {
   const params = useParams<{ id: string }>();
 
-  return <ShopContent shopId={params.id} isOwn={false} />;
+  return <ShopView shopId={params.id} isOwn={false} />;
 }
