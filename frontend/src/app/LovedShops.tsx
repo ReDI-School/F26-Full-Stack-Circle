@@ -105,7 +105,7 @@ const LovedShops = ({ initialShops = [], initialError = false }: LovedShopsProps
                 name={shop.name}
                 itemCount={shop.itemCount}
                 avatarUrl={shop.owner.avatarUrl ?? undefined}
-                onClick={() => router.push(`/shops/${shop.id}`)}
+                onClick={() => router.push(`/shop/${shop.id}`)}
               />
             ))}
           </div>
