@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Banner } from '@/components/Banner';
 import { fetchServerApiSafe, type ServerApiResult } from '@/lib/serverApi';
+import BrowseResults from './BrowseResults';
 import HomeCategories, { type Category } from './HomeCategories';
 import HomeRows, { HomeRowsSkeleton, type HomeRow } from './HomeRows';
 import LovedShops, { type Shop } from './LovedShops';
@@ -27,7 +28,6 @@ const Home = async () => {
   const [categoriesResult, shopsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
     fetchServerApiSafe<{ shops: Shop[] }>('/shops?take=4'),
-    fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows'),
   ]);
 
   return (
@@ -43,7 +43,7 @@ const Home = async () => {
         initialError={categoriesResult.error !== null}
       />
 
-      {/* Browse results (#50) slot */}
+      <BrowseResults />
 
       <Suspense
         fallback={
