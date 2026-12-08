@@ -6,7 +6,6 @@ import { api } from '@/config/api';
 import { formatPrice } from '@/lib/price';
 import { useToast } from '@/hooks';
 import type { AdminItem, HomeRow } from './page';
-import Image from 'next/image';
 import {
   rowEditorStyles,
   rowHeaderStyles,
@@ -41,6 +40,31 @@ interface SearchResponse {
   items: AdminItem[];
   total: number;
 }
+
+interface ProductPhotoProps {
+  src?: string;
+  alt?: string;
+}
+
+const ProductPhoto = ({ src, alt }: ProductPhotoProps) => {
+  const [hasError, setHasError] = useState(false);
+
+  if (!src || hasError) {
+    return <div className={productPlaceholderStyles({ variant: 'blue' })} />;
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      width={30}
+      height={30}
+      className="size-full object-cover"
+      onError={() => setHasError(true)}
+    />
+  );
+};
 
 interface SaveResponse {
   row: {
@@ -98,8 +122,6 @@ const RowEditor = ({ row }: RowEditorProps) => {
     const searchTerm = query.trim();
 
     if (!dropdownOpen || !searchTerm || isFull) {
-      // setResults([]);
-      // setSearchLoading(false);
       return;
     }
 
@@ -217,17 +239,11 @@ const RowEditor = ({ row }: RowEditorProps) => {
           {items.map((item) => (
             <div key={item.id} className={productChipStyles()}>
               <div className={productImageStyles({ size: 'chip' })}>
-                {item.photos?.[0]?.url ? (
-                  <Image
-                    src={item.photos[0].url}
-                    alt={item.title}
-                    width={30}
-                    height={30}
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <div className={productPlaceholderStyles({ variant: 'blue' })} />
-                )}
+                <ProductPhoto
+                  key={`${item.id}-${item.photos?.[0]?.url ?? 'no-photo'}`}
+                  src={item.photos?.[0]?.url}
+                  alt={item.title}
+                />
               </div>
 
               <span className={productTitleStyles()}>{item.title}</span>
@@ -292,17 +308,11 @@ const RowEditor = ({ row }: RowEditorProps) => {
                       className={productSearchResultStyles()}
                     >
                       <div className={productImageStyles({ size: 'dropdown' })}>
-                        {item.photos?.[0]?.url ? (
-                          <Image
-                            src={item.photos[0].url}
-                            alt={item.title}
-                            width={30}
-                            height={30}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <div className={productPlaceholderStyles({ variant: 'blue' })} />
-                        )}
+                        <ProductPhoto
+                          key={`${item.id}-${item.photos?.[0]?.url ?? 'no-photo'}`}
+                          src={item.photos?.[0]?.url}
+                          alt={item.title}
+                        />
                       </div>
 
                       <span className={productSearchDetailsStyles()}>
