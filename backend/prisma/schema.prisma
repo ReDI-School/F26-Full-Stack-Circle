@@ -130,8 +130,9 @@ model ItemPhoto {
 model Thread {
   id String @id @default(uuid())
 
-  itemId String
-  item   Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// The conversation survives when its listing is removed.
+  itemId String?
+  item   Item? @relation(fields: [itemId], references: [id], onDelete: SetNull)
 
   buyerId String
   buyer   User @relation("ThreadBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
