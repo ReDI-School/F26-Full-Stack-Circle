@@ -42,6 +42,14 @@ interface SearchResponse {
   total: number;
 }
 
+interface SaveResponse {
+  row: {
+    key: string;
+    title: string;
+    items: AdminItem[];
+  };
+}
+
 const MAX_ITEMS = 5;
 
 const RowEditor = ({ row }: RowEditorProps) => {
@@ -113,7 +121,9 @@ const RowEditor = ({ row }: RowEditorProps) => {
 
         const selectedIds = new Set(items.map((item) => item.id));
 
-        setResults((response?.items ?? []).filter((item) => !selectedIds.has(item.id)));
+        setResults(
+          (response?.items ?? []).filter((item) => !item.sold && !selectedIds.has(item.id))
+        );
       } catch {
         if (!controller.signal.aborted) {
           toast.error('Could not search products.');
@@ -144,11 +154,15 @@ const RowEditor = ({ row }: RowEditorProps) => {
       setItems(updatedItems);
 
       try {
-        await api.put(`/home-rows/${row.key}`, {
+        const response = await api.put<SaveResponse>(`/home-rows/${row.key}`, {
           itemIds: updatedItems.map((item) => item.id),
         });
-        setItems(updatedItems);
-        toast.success('Homepage row updated.');
+        const savedItems = response?.row?.items ?? updatedItems;
+        setItems(savedItems);
+        const removed = updatedItems.length - savedItems.length;
+        toast.success(
+          removed > 0 ? `${removed} items removed from homepage row.` : 'Homepage row updated.'
+        );
       } catch (error) {
         setItems(previousItems);
 
