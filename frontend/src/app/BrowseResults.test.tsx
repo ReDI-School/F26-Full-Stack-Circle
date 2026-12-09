@@ -144,3 +144,34 @@ it('shows the curated homepage rows when no filters are active', async () => {
   expect(container.querySelector('[aria-labelledby="browse-results-heading"]')).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it('shows the rows passed by the page when no filters are active', async () => {
+  navigationState.searchParams = '';
+  await act(async () =>
+    root.render(
+      <BrowseResults>
+        <p>streamed rows</p>
+      </BrowseResults>
+    )
+  );
+
+  expect(container.textContent).toContain('streamed rows');
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('replaces the rows passed by the page with results when a category filter is active', async () => {
+  navigationState.searchParams = 'category=sports';
+  await act(async () =>
+    root.render(
+      <BrowseResults>
+        <p>streamed rows</p>
+      </BrowseResults>
+    )
+  );
+
+  await respond('/api/items?category=sports&take=100', { items: [], total: 0 });
+
+  expect(container.textContent).not.toContain('streamed rows');
+  expect(container.textContent).toContain('Sports');
+  expect(container.textContent).toContain('Nothing here yet');
+});

@@ -43,17 +43,18 @@ const Home = async () => {
         initialError={categoriesResult.error !== null}
       />
 
-      <BrowseResults />
-
-      <Suspense
-        fallback={
-          <div className="mt-9">
-            <HomeRowsSkeleton />
-          </div>
-        }
-      >
-        <HomeRowsSection rowsPromise={rowsPromise} />
-      </Suspense>
+      {/* A filter in the URL shows the results grid; otherwise the editorial rows. */}
+      <BrowseResults>
+        <Suspense
+          fallback={
+            <div className="mt-9">
+              <HomeRowsSkeleton />
+            </div>
+          }
+        >
+          <HomeRowsSection rowsPromise={rowsPromise} />
+        </Suspense>
+      </BrowseResults>
 
       <LovedShops
         initialShops={shopsResult.data?.shops}
