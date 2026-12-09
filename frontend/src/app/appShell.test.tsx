@@ -8,9 +8,11 @@ import useAuth from '../hooks/useAuth';
 const push = vi.fn();
 const replace = vi.fn();
 let pathname = '/';
+let searchParams = '';
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace }),
   usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(searchParams),
 }));
 vi.mock('next/link', () => ({
   __esModule: true,
@@ -71,6 +73,7 @@ const user = {
 beforeEach(() => {
   pending = [];
   pathname = '/';
+  searchParams = '';
   push.mockReset();
   replace.mockReset();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -126,6 +129,36 @@ it('wires the logo, add-item and inbox actions to their destinations', async () 
     container.querySelector<HTMLButtonElement>('[aria-label="Inbox"]')!.click()
   );
   expect(push).toHaveBeenLastCalledWith('/inbox');
+});
+
+it('clears submitted search text when all filters are cleared', async () => {
+  await render();
+  await respond('/api/auth/me', { error: 'Unauthorized' }, 401);
+
+  const search = container.querySelector<HTMLInputElement>('input[aria-label="Search all items"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+      search,
+      'denim'
+    );
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(search.value).toBe('denim');
+
+  await act(async () =>
+    container
+      .querySelector<HTMLFormElement>('form[role="search"]')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  );
+  expect(push).toHaveBeenLastCalledWith('/?q=denim');
+
+  searchParams = 'q=denim';
+  await render();
+  expect(search.value).toBe('denim');
+
+  searchParams = '';
+  await render();
+  expect(search.value).toBe('');
 });
 
 it('loads unread messages after login, refreshes after reading, and drops them on logout', async () => {

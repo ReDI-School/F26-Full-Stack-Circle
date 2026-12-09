@@ -1,19 +1,49 @@
 'use client';
+import { Suspense } from 'react';
 import { Footer } from '../Footer';
 import { Layout } from '../Layout';
 import { Navbar, NavbarLoading } from '../Navbar';
+import type { NavbarProps } from '../Navbar/Navbar.types';
 import { ToastProvider } from '../ToastProvider';
 import type { AppShellProps } from './AppShell.types';
 import { useApi, useAuth } from '@/hooks';
 import useUnreadCount from '@/hooks/useUnreadCount';
 import { useState, useMemo } from 'react';
 import { GearIcon, StorefrontIcon, AdminBadge } from '@/lib/icons';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+
+type SearchableNavbarProps = Omit<NavbarProps, 'searchValue' | 'onSearchChange' | 'onSearch'> & {
+  onSearch: (value: string) => void;
+};
+
+const SearchableNavbar = ({ onSearch, ...props }: SearchableNavbarProps) => {
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+  const query = searchParams.get('q') ?? '';
+  const [searchDraft, setSearchDraft] = useState({ searchKey, value: query });
+  const searchValue = searchDraft.searchKey === searchKey ? searchDraft.value : query;
+
+  const handleSearch = (value: string) => {
+    const submittedQuery = value.trim();
+    const submittedParams = new URLSearchParams();
+    if (submittedQuery) submittedParams.set('q', submittedQuery);
+    setSearchDraft({ searchKey: submittedParams.toString(), value: submittedQuery });
+    onSearch(value);
+  };
+
+  return (
+    <Navbar
+      {...props}
+      searchValue={searchValue}
+      onSearchChange={(value) => setSearchDraft({ searchKey, value })}
+      onSearch={handleSearch}
+    />
+  );
+};
 
 const AppShell = ({ children }: AppShellProps) => {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
-  const [searchValue, setSearchValue] = useState<string>('');
   const pathname = usePathname();
 
   const unreadCount = useUnreadCount(loading ? null : (user?.email ?? null));
@@ -30,7 +60,8 @@ const AppShell = ({ children }: AppShellProps) => {
   }>('/categories');
 
   const handleSearch = (value: string) => {
-    router.push(`/?q=${encodeURIComponent(value)}`);
+    const query = value.trim();
+    router.push(query ? `/?q=${encodeURIComponent(query)}` : '/');
   };
 
   const categoryLinks = useMemo(() => {
@@ -104,23 +135,23 @@ const AppShell = ({ children }: AppShellProps) => {
           loading ? (
             <NavbarLoading />
           ) : (
-            <Navbar
-              user={user ? { ...user, avatarUrl: user.avatarUrl ?? undefined } : null}
-              unreadCount={unreadCount}
-              menuItems={user?.isAdmin ? adminMenuItems : userMenuItems}
-              searchValue={searchValue}
-              onSearchChange={setSearchValue}
-              onSearch={handleSearch}
-              onLogoClick={() => router.push('/')}
-              onAddItem={() => router.push('/items/new')}
-              onInbox={() => router.push('/inbox')}
-              onLogin={() => {
-                router.push('/login');
-              }}
-              onRegister={() => {
-                router.push('/register');
-              }}
-            />
+            <Suspense fallback={<NavbarLoading />}>
+              <SearchableNavbar
+                user={user ? { ...user, avatarUrl: user.avatarUrl ?? undefined } : null}
+                unreadCount={unreadCount}
+                menuItems={user?.isAdmin ? adminMenuItems : userMenuItems}
+                onSearch={handleSearch}
+                onLogoClick={() => router.push('/')}
+                onAddItem={() => router.push('/items/new')}
+                onInbox={() => router.push('/inbox')}
+                onLogin={() => {
+                  router.push('/login');
+                }}
+                onRegister={() => {
+                  router.push('/register');
+                }}
+              />
+            </Suspense>
           )
         }
         footer={

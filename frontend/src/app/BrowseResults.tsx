@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import EmptyState from '@/components/EmptyState/EmptyState';
 import ItemCard from '@/components/ItemCard/ItemCard';
@@ -130,7 +131,9 @@ const ResultsSection = ({
         </div>
         <button
           type="button"
-          onClick={() => router.push('/')}
+          onClick={() => {
+            router.push('/');
+          }}
           className="rounded-pill border-[1.5px] border-[#cfdee4] bg-white px-4 py-2 text-sm text-muted transition-colors hover:border-tertiary"
         >
           ✕ Clear filters
@@ -204,9 +207,11 @@ const FilteredResults = ({
 interface BrowseResultsProps {
   initialRows?: HomeRow[];
   initialRowsError?: boolean;
+  /** Shown instead of the default rows when no filter is active, so the page can stream them. */
+  children?: ReactNode;
 }
 
-const BrowseResults = ({ initialRows, initialRowsError = false }: BrowseResultsProps) => {
+const BrowseResults = ({ initialRows, initialRowsError = false, children }: BrowseResultsProps) => {
   const searchParams = useSearchParams();
   const query = searchParams.get('q')?.trim() ?? '';
   const category = searchParams.get('category')?.trim() ?? '';
@@ -215,7 +220,7 @@ const BrowseResults = ({ initialRows, initialRowsError = false }: BrowseResultsP
   return query || category || shopId ? (
     <FilteredResults query={query} category={category} shopId={shopId} />
   ) : (
-    <HomeRows initialRows={initialRows} initialError={initialRowsError} />
+    (children ?? <HomeRows initialRows={initialRows} initialError={initialRowsError} />)
   );
 };
 

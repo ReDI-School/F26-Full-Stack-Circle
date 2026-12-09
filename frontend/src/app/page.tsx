@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Banner } from '@/components/Banner';
 import { fetchServerApiSafe, type ServerApiResult } from '@/lib/serverApi';
+import BrowseResults from './BrowseResults';
 import HomeCategories, { type Category } from './HomeCategories';
 import HomeRows, { HomeRowsSkeleton, type HomeRow } from './HomeRows';
 import LovedShops, { type Shop } from './LovedShops';
@@ -21,13 +22,29 @@ const HomeRowsSection = async ({
   return <HomeRows initialRows={rowsResult.data?.rows} initialError={rowsResult.error !== null} />;
 };
 
-const Home = async () => {
-  const rowsPromise = fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
+interface HomeProps {
+  searchParams: Promise<{
+    q?: string | string[];
+    category?: string | string[];
+    shopId?: string | string[];
+  }>;
+}
+
+const firstSearchParam = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? (value[0]?.trim() ?? '') : (value?.trim() ?? '');
+
+const Home = async ({ searchParams }: HomeProps) => {
+  const params = await searchParams;
+  const hasFilters = Boolean(
+    firstSearchParam(params.q) ||
+    firstSearchParam(params.category) ||
+    firstSearchParam(params.shopId)
+  );
+  const rowsPromise = hasFilters ? null : fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
 
   const [categoriesResult, shopsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
     fetchServerApiSafe<{ shops: Shop[] }>('/shops?take=4'),
-    fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows'),
   ]);
 
   return (
@@ -43,17 +60,24 @@ const Home = async () => {
         initialError={categoriesResult.error !== null}
       />
 
-      {/* Browse results (#50) slot */}
-
-      <Suspense
-        fallback={
-          <div className="mt-9">
-            <HomeRowsSkeleton />
-          </div>
-        }
-      >
-        <HomeRowsSection rowsPromise={rowsPromise} />
-      </Suspense>
+      {/* A filter in the URL shows the results grid; otherwise the editorial rows. */}
+      {hasFilters ? (
+        <BrowseResults />
+      ) : (
+        <BrowseResults>
+          {rowsPromise && (
+            <Suspense
+              fallback={
+                <div className="mt-9">
+                  <HomeRowsSkeleton />
+                </div>
+              }
+            >
+              <HomeRowsSection rowsPromise={rowsPromise} />
+            </Suspense>
+          )}
+        </BrowseResults>
+      )}
 
       <LovedShops
         initialShops={shopsResult.data?.shops}
