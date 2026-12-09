@@ -6,15 +6,21 @@ import { ToastProvider } from '../ToastProvider';
 import type { AppShellProps } from './AppShell.types';
 import { useApi, useAuth } from '@/hooks';
 import useUnreadCount from '@/hooks/useUnreadCount';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { GearIcon, StorefrontIcon, AdminBadge } from '@/lib/icons';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 const AppShell = ({ children }: AppShellProps) => {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
-  const [searchValue, setSearchValue] = useState<string>('');
+  const searchParams = useSearchParams();
+  const query = searchParams.get('q') ?? '';
+  const [searchValue, setSearchValue] = useState<string>(query);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setSearchValue(query);
+  }, [query]);
 
   const unreadCount = useUnreadCount(loading ? null : (user?.email ?? null));
 
