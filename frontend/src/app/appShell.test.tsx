@@ -137,15 +137,18 @@ it('clears submitted search text when all filters are cleared', async () => {
 
   const search = container.querySelector<HTMLInputElement>('input[aria-label="Search all items"]')!;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'denim');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+      search,
+      'denim'
+    );
     search.dispatchEvent(new Event('input', { bubbles: true }));
   });
   expect(search.value).toBe('denim');
 
   await act(async () =>
-    container.querySelector<HTMLFormElement>('form[role="search"]')!.dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true })
-    )
+    container
+      .querySelector<HTMLFormElement>('form[role="search"]')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   );
   expect(push).toHaveBeenLastCalledWith('/?q=denim');
 

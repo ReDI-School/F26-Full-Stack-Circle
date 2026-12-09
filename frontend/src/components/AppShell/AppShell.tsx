@@ -12,10 +12,7 @@ import { useState, useMemo } from 'react';
 import { GearIcon, StorefrontIcon, AdminBadge } from '@/lib/icons';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
-type SearchableNavbarProps = Omit<
-  NavbarProps,
-  'searchValue' | 'onSearchChange' | 'onSearch'
-> & {
+type SearchableNavbarProps = Omit<NavbarProps, 'searchValue' | 'onSearchChange' | 'onSearch'> & {
   onSearch: (value: string) => void;
 };
 
