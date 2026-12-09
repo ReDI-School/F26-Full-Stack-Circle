@@ -40,7 +40,7 @@ const DangerZone = () => {
     setChecking(true);
     try {
       // The real number, read right now, so the message is true when they confirm.
-      const data = await api.get<{ shop: { items: unknown[] } }>(`/shop/${shopId}`);
+      const data = await api.get<{ shop: { items: unknown[] } }>(`/shops/${shopId}`);
       setItemCount(data?.shop.items.length ?? 0);
     } catch {
       toast.error("We couldn't check your listings. Please try again.");

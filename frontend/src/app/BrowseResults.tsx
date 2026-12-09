@@ -173,7 +173,7 @@ const ShopFilteredResults = ({
   shopId: string;
 }) => {
   const browse = useApi<BrowseResponse>(itemsUrl(query, category, shopId));
-  const shop = useApi<ShopResponse>(`/shop/${encodeURIComponent(shopId)}`);
+  const shop = useApi<ShopResponse>(`/shops/${encodeURIComponent(shopId)}`);
   const items = (browse.data?.items ?? []).filter((item) => !item.sold);
   return (
     <ResultsSection

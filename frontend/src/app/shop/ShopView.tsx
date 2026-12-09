@@ -38,10 +38,10 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
 
     const fetchShop = async () => {
       try {
-        // setLoading(true);
+        setLoading(true);
         setError(null);
 
-        const response = await api.get<ShopResponse>(`/shop/${targetShopId}`, {
+        const response = await api.get<ShopResponse>(`/shops/${targetShopId}`, {
           signal: controller.signal,
         });
 
@@ -63,6 +63,14 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
       } catch (err) {
         if (controller.signal.aborted) return;
         setShop(null);
+        if (err instanceof ApiError && err.status === 404) {
+          setError('NOT_FOUND');
+        } else {
+          setError(
+            err instanceof ApiError ? err.message : 'Unable to load this shop. Please try again.'
+          );
+        }
+        setShop(null);
         setError(err instanceof ApiError ? err.message : 'Unable to load this shop.');
       } finally {
         if (!controller.signal.aborted) {
@@ -80,7 +88,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
     };
   }, [authLoading, targetShopId, isOwn, user?.id, router, retryCount]);
 
-  if (targetShopId && loading) {
+  if (loading) {
     return <div className="py-16 text-center text-muted">Loading shop...</div>;
   }
 
@@ -101,7 +109,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
     notFound();
   }
 
-  if ((!loading && typeof shop === 'undefined') || shop === null) {
+  if (error && !shop) {
     return (
       <div className="py-16 text-center">
         <p className="font-semibold text-ink">{error ?? 'Unable to load this shop.'}</p>
@@ -112,34 +120,35 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
       </div>
     );
   }
+  if (shop !== null) {
+    return (
+      <div>
+        <section className="relative left-1/2 w-screen -translate-x-1/2 bg-primary py-8 text-white">
+          <div className="mx-auto flex w-full max-w-[1076px] flex-col items-center gap-5 px-8 min-[800px]:flex-row">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center">
+              <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
+            </div>
 
-  return (
-    <div>
-      <section className="relative left-1/2 w-screen -translate-x-1/2 bg-primary py-8 text-white">
-        <div className="mx-auto flex w-full max-w-[1076px] flex-col items-center gap-5 px-8 min-[800px]:flex-row">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center">
-            <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
+            <div className="min-w-0 flex-1 text-center min-[800px]:text-left">
+              <h1 className="font-display text-[28px] font-black leading-tight">{shop.name}</h1>
+
+              {shop.subline && <p className="mt-1 text-sm text-[#eaf6fa]">{shop.subline}</p>}
+
+              <p className="mt-2 font-bold">{shop.items.length} items listed</p>
+            </div>
+
+            {isOwn && (
+              <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
+                Edit account
+              </Button>
+            )}
           </div>
+        </section>
 
-          <div className="min-w-0 flex-1 text-center min-[800px]:text-left">
-            <h1 className="font-display text-[28px] font-black leading-tight">{shop.name}</h1>
-
-            {shop.subline && <p className="mt-1 text-sm text-[#eaf6fa]">{shop.subline}</p>}
-
-            <p className="mt-2 font-bold">{shop.items.length} items listed</p>
-          </div>
-
-          {isOwn && (
-            <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
-              Edit account
-            </Button>
-          )}
+        <div className="mx-auto w-full max-w-[1076px] px-8 py-8">
+          <ShopItems key={shop.id} items={shop.items} seller={shop.owner.name} isOwn={isOwn} />
         </div>
-      </section>
-
-      <div className="mx-auto w-full max-w-[1076px] px-8 py-8">
-        <ShopItems key={shop.id} items={shop.items} seller={shop.owner.name} isOwn={isOwn} />
       </div>
-    </div>
-  );
+    );
+  }
 }

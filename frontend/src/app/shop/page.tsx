@@ -6,7 +6,7 @@ import ShopView from './ShopView';
 export default function MyShopPage() {
   return (
     <RequireAuth>
-      <ShopView isOwn />
+      <ShopView isOwn={true} />
     </RequireAuth>
   );
 }
