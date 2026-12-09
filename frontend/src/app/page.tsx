@@ -22,8 +22,27 @@ const HomeRowsSection = async ({
   return <HomeRows initialRows={rowsResult.data?.rows} initialError={rowsResult.error !== null} />;
 };
 
-const Home = async () => {
-  const rowsPromise = fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
+interface HomeProps {
+  searchParams: Promise<{
+    q?: string | string[];
+    category?: string | string[];
+    shopId?: string | string[];
+  }>;
+}
+
+const firstSearchParam = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? value[0]?.trim() ?? '' : value?.trim() ?? '';
+
+const Home = async ({ searchParams }: HomeProps) => {
+  const params = await searchParams;
+  const hasFilters = Boolean(
+    firstSearchParam(params.q) ||
+      firstSearchParam(params.category) ||
+      firstSearchParam(params.shopId)
+  );
+  const rowsPromise = hasFilters
+    ? null
+    : fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
 
   const [categoriesResult, shopsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
@@ -44,17 +63,23 @@ const Home = async () => {
       />
 
       {/* A filter in the URL shows the results grid; otherwise the editorial rows. */}
-      <BrowseResults>
-        <Suspense
-          fallback={
-            <div className="mt-9">
-              <HomeRowsSkeleton />
-            </div>
-          }
-        >
-          <HomeRowsSection rowsPromise={rowsPromise} />
-        </Suspense>
-      </BrowseResults>
+      {hasFilters ? (
+        <BrowseResults />
+      ) : (
+        <BrowseResults>
+          {rowsPromise && (
+            <Suspense
+              fallback={
+                <div className="mt-9">
+                  <HomeRowsSkeleton />
+                </div>
+              }
+            >
+              <HomeRowsSection rowsPromise={rowsPromise} />
+            </Suspense>
+          )}
+        </BrowseResults>
+      )}
 
       <LovedShops
         initialShops={shopsResult.data?.shops}

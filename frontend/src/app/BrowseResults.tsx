@@ -131,7 +131,9 @@ const ResultsSection = ({
         </div>
         <button
           type="button"
-          onClick={() => router.push('/')}
+          onClick={() => {
+            router.push('/');
+          }}
           className="rounded-pill border-[1.5px] border-[#cfdee4] bg-white px-4 py-2 text-sm text-muted transition-colors hover:border-tertiary"
         >
           ✕ Clear filters

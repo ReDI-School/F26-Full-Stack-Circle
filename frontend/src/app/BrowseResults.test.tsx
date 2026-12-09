@@ -159,19 +159,38 @@ it('shows the rows passed by the page when no filters are active', async () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it('replaces the rows passed by the page with results when a category filter is active', async () => {
+it('shows curated rows only after clearing a category filter', async () => {
   navigationState.searchParams = 'category=sports';
   await act(async () =>
     root.render(
       <BrowseResults>
-        <p>streamed rows</p>
+        <p>fresh finds curated rows</p>
       </BrowseResults>
     )
   );
 
   await respond('/api/items?category=sports&take=100', { items: [], total: 0 });
 
-  expect(container.textContent).not.toContain('streamed rows');
+  expect(container.textContent).not.toContain('fresh finds curated rows');
   expect(container.textContent).toContain('Sports');
   expect(container.textContent).toContain('Nothing here yet');
+
+  const clearButton = [...container.querySelectorAll('button')].find((button) =>
+    button.textContent?.includes('Clear filters')
+  );
+  expect(clearButton).toBeDefined();
+  await act(async () => clearButton?.click());
+  expect(navigationState.push).toHaveBeenLastCalledWith('/');
+
+  navigationState.searchParams = '';
+  await act(async () =>
+    root.render(
+      <BrowseResults>
+        <p>fresh finds curated rows</p>
+      </BrowseResults>
+    )
+  );
+
+  expect(container.textContent).toContain('fresh finds curated rows');
+  expect(container.querySelector('[aria-labelledby="browse-results-heading"]')).toBeNull();
 });
