@@ -131,15 +131,26 @@ it('wires the logo, add-item and inbox actions to their destinations', async () 
   expect(push).toHaveBeenLastCalledWith('/inbox');
 });
 
-it('clears the search field when the query is removed from the URL', async () => {
+it('clears submitted search text when all filters are cleared', async () => {
   await render();
   await respond('/api/auth/me', { error: 'Unauthorized' }, 401);
 
+  const search = container.querySelector<HTMLInputElement>('input[aria-label="Search all items"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'denim');
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(search.value).toBe('denim');
+
+  await act(async () =>
+    container.querySelector<HTMLFormElement>('form[role="search"]')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true })
+    )
+  );
+  expect(push).toHaveBeenLastCalledWith('/?q=denim');
+
   searchParams = 'q=denim';
   await render();
-  const search = container.querySelector<HTMLInputElement>(
-    'input[aria-label="Search all items"]'
-  )!;
   expect(search.value).toBe('denim');
 
   searchParams = '';

@@ -31,18 +31,16 @@ interface HomeProps {
 }
 
 const firstSearchParam = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0]?.trim() ?? '' : value?.trim() ?? '';
+  Array.isArray(value) ? (value[0]?.trim() ?? '') : (value?.trim() ?? '');
 
 const Home = async ({ searchParams }: HomeProps) => {
   const params = await searchParams;
   const hasFilters = Boolean(
     firstSearchParam(params.q) ||
-      firstSearchParam(params.category) ||
-      firstSearchParam(params.shopId)
+    firstSearchParam(params.category) ||
+    firstSearchParam(params.shopId)
   );
-  const rowsPromise = hasFilters
-    ? null
-    : fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
+  const rowsPromise = hasFilters ? null : fetchServerApiSafe<{ rows: HomeRow[] }>('/home-rows');
 
   const [categoriesResult, shopsResult] = await Promise.all([
     fetchServerApiSafe<{ categories: Category[] }>('/categories'),
