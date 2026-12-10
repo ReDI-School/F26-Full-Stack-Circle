@@ -37,6 +37,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
     abortControllerRef.current = controller;
 
     const fetchShop = async () => {
+      let redirecting = false;
       try {
         setLoading(true);
         setError(null);
@@ -51,6 +52,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
           // If the requested shop belongs to the logged-in user,
           // redirect to their own shop page.
           if (!isOwn && response.shop.owner.id === user?.id) {
+            redirecting = true;
             router.replace('/shop');
             return;
           }
@@ -63,17 +65,16 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
       } catch (err) {
         if (controller.signal.aborted) return;
         setShop(null);
-        if (err instanceof ApiError && err.status === 404) {
+        if (err instanceof ApiError && (err.status === 404 || err.status === 400)) {
           setError('NOT_FOUND');
         } else {
           setError(
             err instanceof ApiError ? err.message : 'Unable to load this shop. Please try again.'
           );
         }
-        setShop(null);
-        setError(err instanceof ApiError ? err.message : 'Unable to load this shop.');
       } finally {
-        if (!controller.signal.aborted) {
+        // Keep the loading state while redirecting to /shop.
+        if (!controller.signal.aborted && !redirecting) {
           setLoading(false);
           abortControllerRef.current = null;
         }
@@ -88,7 +89,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
     };
   }, [authLoading, targetShopId, isOwn, user?.id, router, retryCount]);
 
-  if (loading) {
+  if (targetShopId && loading) {
     return <div className="py-16 text-center text-muted">Loading shop...</div>;
   }
 
@@ -112,7 +113,7 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
   if (error && !shop) {
     return (
       <div className="py-16 text-center">
-        <p className="font-semibold text-ink">{error ?? 'Unable to load this shop.'}</p>
+        <p className="font-semibold text-ink">{error}</p>
 
         <Button type="button" className="mt-4" onClick={() => setRetryCount((count) => count + 1)}>
           Try again
@@ -120,35 +121,38 @@ export default function ShopView({ shopId: requestedShopId, isOwn }: ShopViewPro
       </div>
     );
   }
-  if (shop !== null) {
-    return (
-      <div>
-        <section className="relative left-1/2 w-screen -translate-x-1/2 bg-primary py-8 text-white">
-          <div className="mx-auto flex w-full max-w-[1076px] flex-col items-center gap-5 px-8 min-[800px]:flex-row">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center">
-              <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
-            </div>
 
-            <div className="min-w-0 flex-1 text-center min-[800px]:text-left">
-              <h1 className="font-display text-[28px] font-black leading-tight">{shop.name}</h1>
-
-              {shop.subline && <p className="mt-1 text-sm text-[#eaf6fa]">{shop.subline}</p>}
-
-              <p className="mt-2 font-bold">{shop.items.length} items listed</p>
-            </div>
-
-            {isOwn && (
-              <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
-                Edit account
-              </Button>
-            )}
-          </div>
-        </section>
-
-        <div className="mx-auto w-full max-w-[1076px] px-8 py-8">
-          <ShopItems key={shop.id} items={shop.items} seller={shop.owner.name} isOwn={isOwn} />
-        </div>
-      </div>
-    );
+  if (!shop) {
+    return <div className="py-16 text-center text-muted">Loading shop...</div>;
   }
+
+  return (
+    <div>
+      <section className="relative left-1/2 w-screen -translate-x-1/2 bg-primary py-8 text-white">
+        <div className="mx-auto flex w-full max-w-[1076px] flex-col items-center gap-5 px-8 min-[800px]:flex-row">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center">
+            <Avatar name={shop.owner.name} src={shop.owner.avatarUrl ?? undefined} size="lg" />
+          </div>
+
+          <div className="min-w-0 flex-1 text-center min-[800px]:text-left">
+            <h1 className="font-display text-[28px] font-black leading-tight">{shop.name}</h1>
+
+            {shop.subline && <p className="mt-1 text-sm text-[#eaf6fa]">{shop.subline}</p>}
+
+            <p className="mt-2 font-bold">{shop.items.length} items listed</p>
+          </div>
+
+          {isOwn && (
+            <Button type="button" variant="outlineLight" onClick={() => router.push('/account')}>
+              Edit account
+            </Button>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto w-full max-w-[1076px] px-8 py-8">
+        <ShopItems key={shop.id} items={shop.items} seller={shop.owner.name} isOwn={isOwn} />
+      </div>
+    </div>
+  );
 }
