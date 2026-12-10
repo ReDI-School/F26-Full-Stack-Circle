@@ -1,0 +1,4 @@
+ALTER TABLE "Thread"
+    DROP CONSTRAINT "Thread_itemId_fkey",
+    ALTER COLUMN "itemId" DROP NOT NULL,
+    ADD CONSTRAINT "Thread_itemId_fkey" FOREIGN KEY ("itemId") REFERENCES "Item"("id") ON DELETE SET NULL ON UPDATE CASCADE;
