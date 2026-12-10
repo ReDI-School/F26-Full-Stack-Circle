@@ -122,7 +122,7 @@ const ItemDetail = ({ item }: ItemDetailProps) => {
 
           <div className="mt-2 flex flex-col gap-3.5 rounded-card border border-border bg-white p-5">
             <Link
-              href={`/shops/${item.shop.id}`}
+              href={`/shop/${item.shop.id}`}
               className="group -m-2 flex items-center gap-3 rounded-input p-2 transition-colors hover:bg-bg"
             >
               <Avatar

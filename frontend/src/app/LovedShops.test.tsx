@@ -57,7 +57,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it('renders server-provided shops without fetching and navigates to /shops/[id] on click', async () => {
+it('renders server-provided shops without fetching and navigates to /shop/[id] on click', async () => {
   await act(async () => root.render(<LovedShops initialShops={shops} />));
 
   expect(fetch).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ it('renders server-provided shops without fetching and navigates to /shops/[id] 
   expect(container.querySelector('img')?.getAttribute('src')).toBe('https://example.com/omar.jpg');
 
   await click("Lena's shop");
-  expect(push).toHaveBeenLastCalledWith('/shops/shop-1');
+  expect(push).toHaveBeenLastCalledWith('/shop/shop-1');
 });
 
 it('renders inline error for initialError and retries via client fetch', async () => {
